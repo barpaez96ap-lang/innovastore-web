@@ -19,7 +19,7 @@ h1.lead{font-size:30px;font-weight:800;margin:32px 0 0}
 .door p{margin:0}.door h2{margin:0;font-size:40px;line-height:1.05;font-weight:800}
 .kick{font-size:13px;font-weight:700;letter-spacing:.12em}
 .door .txt{font-size:16px;line-height:1.55}
-.door .art{margin-top:auto;height:190px;border-radius:14px;background:#fff center/contain no-repeat;border:1px solid rgba(0,0,0,.06)}
+.door .art{display:block;width:100%;margin-top:auto;height:190px;border-radius:14px;background:#fff center/contain no-repeat;border:1px solid rgba(0,0,0,.06)}
 .d-hogar{background:#EAF4EE;color:#1B1D1F}.d-hogar .kick{color:#0E713B}.d-hogar .txt{color:#33403A}
 .d-rep{background:#E8F0F8;color:#1B1D1F}.d-rep .kick{color:#13609F}.d-rep .txt{color:#2B3A4D}
 .d-eq{background:#FBEBED;color:#1B1D1F}.d-eq .kick{color:#C21E34}.d-eq .txt{color:#4A3538}
