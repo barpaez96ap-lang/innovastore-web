@@ -1,4 +1,4 @@
-DirectoryIndex index.html
+DirectoryIndex index.html index.php
 ErrorDocument 404 /index.html
 RewriteEngine On
 RewriteRule ^categorias-de-producto/hogar(/.*)?$ /hogar/ [R=301,L]
