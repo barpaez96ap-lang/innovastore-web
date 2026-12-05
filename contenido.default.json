@@ -31,6 +31,37 @@
   "google_client_id": "",
   "home": [
     {
+      "tipo": "carrusel",
+      "fondo": "blanco",
+      "oculto": false,
+      "slides": [
+        {
+          "titulo": "Todo para tu casa",
+          "texto": "Bolsas al vacío, selladoras, licuadoras y cafeteras con envío a toda Colombia.",
+          "boton": "Ver Hogar",
+          "enlace": "/hogar/",
+          "color": "verde",
+          "imagen": ""
+        },
+        {
+          "titulo": "El repuesto que te falta",
+          "texto": "Cuchillas, vasos, acoples y piezas originales. ¿No sabes cuál es? Escríbenos.",
+          "boton": "Buscar mi repuesto",
+          "enlace": "/repuestos/",
+          "color": "azul",
+          "imagen": ""
+        },
+        {
+          "titulo": "Equipos para trabajar",
+          "texto": "Fumigadoras, atomizadores y herramienta Ducati. Te asesoramos antes de comprar.",
+          "boton": "Ver equipos",
+          "enlace": "/equipos/",
+          "color": "rojo",
+          "imagen": ""
+        }
+      ]
+    },
+    {
       "tipo": "titular",
       "texto": "Todo para tu casa, el repuesto que te falta y equipos para trabajar",
       "alineacion": "izq",

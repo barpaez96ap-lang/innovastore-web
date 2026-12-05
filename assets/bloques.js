@@ -26,6 +26,19 @@
   }
 
   var R = {
+    carrusel: function (b, ctx) {
+      var sl = (b.slides || []).slice(0, 3);
+      var slides = sl.map(function (t, i) {
+        var p = 'slides.' + i + '.', st = okImg(t.imagen) ? ' style="background-image:url(&quot;' + esc(t.imagen) + '&quot;)"' : '';
+        var cls = 'hero-slide c-' + (COL[t.color] ? t.color : 'verde') + (okImg(t.imagen) ? '' : ' sin-img');
+        var inner = '<div class="hero-in"><h2' + E(ctx, p + 'titulo') + '>' + txt(ctx, p + 'titulo', t.titulo, 'Título del banner') + '</h2><p' + E(ctx, p + 'texto') + '>' + txt(ctx, p + 'texto', t.texto, 'Texto') + '</p>' +
+          (ctx.edit ? btn(ctx, t, p) : (t.boton ? '<span class="btn">' + esc(t.boton) + '</span>' : '')) + '</div>';
+        return ctx.edit ? '<div class="' + cls + '"' + st + ' data-ei="' + p + 'imagen">' + inner + '</div>'
+          : '<a class="' + cls + '"' + st + ' href="' + esc(href(t.enlace)) + '"' + waAttr(t.enlace) + '>' + inner + '</a>';
+      }).join('');
+      return '<div class="hero-car" data-hero><div class="hero-track">' + slides + '</div>' +
+        (sl.length > 1 ? '<button type="button" class="hero-nav prev" data-hero-go="-1" aria-label="Banner anterior">‹</button><button type="button" class="hero-nav next" data-hero-go="1" aria-label="Banner siguiente">›</button><div class="hero-dots">' + sl.map(function (x, i) { return '<button type="button" data-hero-to="' + i + '" aria-label="Banner ' + (i + 1) + '"' + (i ? '' : ' class="on"') + '></button>'; }).join('') + '</div>' : '') + '</div>';
+    },
     titular: function (b, ctx) {
       return '<div class="wrap ' + (AL[b.alineacion] || '') + '"><h1 class="lead"' + E(ctx, 'texto') + '>' + txt(ctx, 'texto', b.texto, 'Titular') + '</h1></div>';
     },
@@ -158,6 +171,21 @@
     var card = g.firstElementChild; var step = card ? card.getBoundingClientRect().width + 20 : g.clientWidth;
     g.scrollBy({ left: +b.getAttribute('data-carr') * step * (innerWidth < 560 ? 1 : 2), behavior: 'smooth' });
   });
+
+  function heroGo(c, i) {
+    var n = c.querySelectorAll('.hero-slide').length; if (!n) return; i = (i + n) % n; c._i = i;
+    c.querySelector('.hero-track').style.transform = 'translateX(' + (-100 * i) + '%)';
+    c.querySelectorAll('.hero-dots button').forEach(function (d, j) { d.classList.toggle('on', j === i); });
+  }
+  document.addEventListener('click', function (e) {
+    var g = e.target.closest && e.target.closest('[data-hero-go],[data-hero-to]'); if (!g) return;
+    e.preventDefault(); var c = g.closest('[data-hero]');
+    heroGo(c, g.hasAttribute('data-hero-to') ? +g.getAttribute('data-hero-to') : (c._i || 0) + +g.getAttribute('data-hero-go')); c._t = Date.now();
+  });
+  setInterval(function () {
+    if (window.INNOVA_EDITOR) return;
+    document.querySelectorAll('[data-hero]').forEach(function (c) { if (c.matches(':hover') || Date.now() - (c._t || 0) < 8000) return; heroGo(c, (c._i || 0) + 1); });
+  }, 5000);
 
   window.InnovaBloques = { render: render, resenas: resenas, okImg: okImg, okLink: okLink, esc: esc };
 })();

@@ -63,7 +63,11 @@ function guardar_imagen(array $f): array {
 // ---------- Bloques del inicio ----------
 function home_actual(): array {
     $def = defaults(); $sav = readj(F_CONTENIDO);
-    if (isset($sav['home']) && is_array($sav['home'])) return array_values(array_filter($sav['home'], fn($b) => ($b['tipo'] ?? '') !== 'franja'));
+    if (isset($sav['home']) && is_array($sav['home'])) {
+        $h = array_values(array_filter($sav['home'], fn($b) => ($b['tipo'] ?? '') !== 'franja'));
+        if (empty($sav['v_carrusel'])) foreach ($def['home'] ?? [] as $b) if ($b['tipo'] === 'carrusel') { array_unshift($h, $b); break; }
+        return $h;
+    }
     $home = $def['home'] ?? [];
     // Textos que se guardaron con la versión anterior del panel
     foreach ($home as &$b) {
@@ -110,6 +114,7 @@ function valido($v, string $t) {
 function esquema(): array {
     $btn = ['boton' => 't80', 'enlace' => 'link', 'color' => 'color'];
     return [
+        'carrusel' => ['slides' => ['max' => 3, 'campos' => ['titulo' => 't120', 'texto' => 't200', 'imagen' => 'img'] + $btn]],
         'titular' => ['texto' => 't200', 'alineacion' => 'al'],
         'puertas' => ['tarjetas' => ['max' => 3, 'campos' => ['etiqueta' => 't80', 'titulo' => 't80', 'texto' => 't200', 'imagen' => 'img'] + $btn]],
         'franja' => ['items' => ['max' => 4, 'campos' => ['tipo' => 'item', 'texto' => 't120']]],

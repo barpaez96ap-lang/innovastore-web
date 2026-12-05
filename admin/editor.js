@@ -4,8 +4,9 @@
   var CSRF = document.querySelector('meta[name=csrf]').content;
   var home = [], datos = {}, dirty = false, undo = [];
   var el = document.getElementById('home'), drawer = document.getElementById('drawer');
-  var NOMBRES = { titular: 'Titular', puertas: 'Tarjetas de secciones', franja: 'Franja de mensajes', productos: 'Carrusel de productos', texto: 'Texto', imagen_texto: 'Imagen y texto', banner: 'Banner', boton: 'Botón', resenas: 'Recomendaciones' };
+  var NOMBRES = { carrusel: 'Carrusel de banners', titular: 'Titular', puertas: 'Tarjetas de secciones', franja: 'Franja de mensajes', productos: 'Carrusel de productos', texto: 'Texto', imagen_texto: 'Imagen y texto', banner: 'Banner', boton: 'Botón', resenas: 'Recomendaciones' };
   var NUEVOS = {
+    carrusel: { d: '3 banners que rotan', b: { tipo: 'carrusel', fondo: 'blanco', slides: [{ titulo: 'Banner 1', texto: 'Texto del banner', boton: 'Ver más', enlace: '/hogar/', color: 'verde', imagen: '' }, { titulo: 'Banner 2', texto: 'Texto del banner', boton: 'Ver más', enlace: '/repuestos/', color: 'azul', imagen: '' }, { titulo: 'Banner 3', texto: 'Texto del banner', boton: 'Ver más', enlace: '/equipos/', color: 'rojo', imagen: '' }] } },
     texto: { d: 'Título y párrafo', b: { tipo: 'texto', titulo: 'Nuevo título', texto: 'Escribe aquí tu texto.', alineacion: 'centro', fondo: 'blanco' } },
     imagen_texto: { d: 'Foto a un lado, texto al otro', b: { tipo: 'imagen_texto', titulo: 'Nuevo título', texto: 'Escribe aquí tu texto.', imagen: '', lado: 'izq', boton: 'Ver más', enlace: '/hogar/', color: 'verde', fondo: 'blanco' } },
     banner: { d: 'Imagen grande con texto encima', b: { tipo: 'banner', titulo: 'Oferta especial', texto: 'Cuenta aquí tu promoción.', imagen: '', altura: 'media', alineacion: 'izq', boton: 'Ver ofertas', enlace: '/hogar/', color: 'rojo', fondo: 'blanco' } },
@@ -203,6 +204,12 @@
         '<label for="cc' + j + '">Color</label><select id="cc' + j + '" data-cc>' + opts(COLORES.slice(0, 3), t.color) + '</select>' +
         '<button type="button" class="mini" data-img="tarjetas.' + j + '.imagen">Cambiar imagen</button></div>';
     });
+    if (b.tipo === 'carrusel') (b.slides || []).forEach(function (t, j) {
+      h += '<div class="sub" data-slide="' + j + '"><label>Banner ' + (j + 1) + '</label>' + linkFields(t.enlace || '/', 's' + j) +
+        '<label for="sc' + j + '">Color (si no tiene imagen)</label><select id="sc' + j + '" data-sc>' + opts(COLORES, t.color) + '</select>' +
+        '<button type="button" class="mini" data-img="slides.' + j + '.imagen">Cambiar imagen</button> ' + (t.imagen ? '<button type="button" class="mini" data-quitar="slides.' + j + '.imagen">Quitar imagen</button>' : '') +
+        '<p style="font-size:12px;color:#6B7075;margin:6px 0 0">Tamaño ideal: 1600 × 500 px.</p></div>';
+    });
     if (b.tipo === 'franja') (b.items || []).forEach(function (t, j) {
       h += sel('it' + j, 'Mensaje ' + (j + 1), [['texto', 'Texto'], ['whatsapp', 'WhatsApp'], ['correo', 'Correo']], t.tipo);
     });
@@ -212,6 +219,7 @@
   function cerrarDrawer() { drawer.classList.remove('on'); }
   drawer.addEventListener('click', function (e) {
     if (e.target.closest('[data-close]')) { cerrarDrawer(); return; }
+    var qu = e.target.closest('[data-quitar]'); if (qu) { var ii = +drawer.dataset.i; snap(); set(home[ii], qu.getAttribute('data-quitar'), ''); setDirty(true); render(); ajustes(ii); return; }
     var im = e.target.closest('[data-img]'); if (im) { imgPath = [+drawer.dataset.i, im.getAttribute('data-img')]; document.getElementById('file').click(); }
   });
   drawer.addEventListener('change', function (e) {
@@ -221,6 +229,8 @@
     else if (k === 'cantidad') b.cantidad = +t.value;
     else if (k && /^it\d$/.test(k)) b.items[+k.slice(2)].tipo = t.value;
     else if (k) b[k] = t.value;
+    var sl = t.closest('[data-slide]');
+    if (sl) { var o = b.slides[+sl.getAttribute('data-slide')]; var l2 = leerLink(sl); if (l2 !== null) o.enlace = l2; o.color = sl.querySelector('[data-sc]').value; }
     var card = t.closest('[data-card]');
     if (card) { var c = b.tarjetas[+card.getAttribute('data-card')]; var l = leerLink(card); if (l !== null) c.enlace = l; c.color = card.querySelector('[data-cc]').value; }
     setDirty(true); render();

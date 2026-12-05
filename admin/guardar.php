@@ -9,6 +9,6 @@ if (!empty($in['restaurar'])) {
     unset($sav['home']);
     foreach (array_keys($sav) as $k) if (preg_match('/^(titular|confianza[12]|bloque_\w+|t[123]_\w+)$/', $k)) unset($sav[$k]);
 }
-else { $sav['home'] = sanear_home($in['home'] ?? []); }
+else { $sav['home'] = sanear_home($in['home'] ?? []); $sav['v_carrusel'] = 1; }
 if (!writej(F_CONTENIDO, $sav)) json_out(['ok' => false, 'error' => 'No se pudo guardar.'], 500);
 json_out(['ok' => true, 'home' => home_actual()]);
