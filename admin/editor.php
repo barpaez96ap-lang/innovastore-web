@@ -15,7 +15,7 @@ $tok = h(csrf());
 <meta name="csrf" content="<?= $tok ?>">
 <title>Editor del inicio · Innova Store</title>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=9">
+<link rel="stylesheet" href="/assets/site.css?v=10">
 <style>
 body{padding-top:64px;background:#F1F2F4}
 .ed-bar{position:fixed;top:0;left:0;right:0;z-index:50;height:64px;background:#1B1D1F;color:#fff;display:flex;align-items:center;gap:10px;padding:0 16px;box-shadow:0 2px 10px rgba(0,0,0,.2)}
@@ -91,9 +91,9 @@ body{padding-top:64px;background:#F1F2F4}
 <div class="ed-toast" id="toast" role="status"></div>
 <input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden>
 <script>window.INNOVA_EDITOR = true;</script>
-<script src="/assets/secciones.js?v=9"></script>
-<script src="/assets/bloques.js?v=9"></script>
-<script src="/assets/store.js?v=9"></script>
-<script src="/admin/editor.js?v=9"></script>
+<script src="/assets/secciones.js?v=10"></script>
+<script src="/assets/bloques.js?v=10"></script>
+<script src="/assets/store.js?v=10"></script>
+<script src="/admin/editor.js?v=10"></script>
 </body>
 </html>
