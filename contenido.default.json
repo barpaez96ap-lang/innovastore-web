@@ -27,5 +27,100 @@
   "instagram": "",
   "facebook": "",
   "tiktok": "",
-  "pie_copy": "© 2026 Innova Store"
+  "pie_copy": "© 2026 Innova Store",
+  "google_client_id": "",
+  "home": [
+    {
+      "tipo": "titular",
+      "texto": "Todo para tu casa, el repuesto que te falta y equipos para trabajar",
+      "alineacion": "izq",
+      "fondo": "blanco"
+    },
+    {
+      "tipo": "puertas",
+      "fondo": "blanco",
+      "tarjetas": [
+        {
+          "etiqueta": "PARA TU CASA",
+          "titulo": "Hogar",
+          "texto": "Bolsas de empaque al vacío, selladoras, licuadoras, cafeteras y secadores.",
+          "boton": "Ver Hogar",
+          "imagen": "https://cdn.zyrosite.com/cdn-ecommerce/store_01M93JF3MXHPNC79W6T26TH53S/assets/e0173163-0b3d-4a37-b966-c6bfbcba2ac0.jpg",
+          "enlace": "/hogar/",
+          "color": "verde"
+        },
+        {
+          "etiqueta": "EL QUE TE FALTA",
+          "titulo": "Repuestos",
+          "texto": "Cuchillas, vasos, tapas y acoples de licuadora. Piezas de aspiradora, microondas, greca y herramienta.",
+          "boton": "Buscar mi repuesto",
+          "imagen": "https://cdn.zyrosite.com/cdn-ecommerce/store_01M93JF3MXHPNC79W6T26TH53S/assets/3d087b86-ae66-4de1-844d-dba45e5ec363.jpg",
+          "enlace": "/repuestos/",
+          "color": "azul"
+        },
+        {
+          "etiqueta": "PARA EL CAMPO Y LA OBRA",
+          "titulo": "Equipos",
+          "texto": "Motoazadas, plantas eléctricas, hidrolavadoras y herramienta Ducati. Te asesoramos antes de comprar.",
+          "boton": "Ver equipos",
+          "imagen": "https://cdn.zyrosite.com/cdn-ecommerce/store_01M93JF3MXHPNC79W6T26TH53S/assets/ea34286b-3f2f-4d48-b25e-ec5dfa62b8ac.jpg",
+          "enlace": "/equipos/",
+          "color": "rojo"
+        }
+      ]
+    },
+    {
+      "tipo": "franja",
+      "fondo": "blanco",
+      "items": [
+        {
+          "tipo": "texto",
+          "texto": "Envíos a toda Colombia"
+        },
+        {
+          "tipo": "whatsapp",
+          "texto": "Asesoría por WhatsApp"
+        },
+        {
+          "tipo": "correo",
+          "texto": ""
+        }
+      ]
+    },
+    {
+      "tipo": "productos",
+      "titulo": "Lo más vendido en Hogar",
+      "seccion": "hogar",
+      "cantidad": 4,
+      "enlace_texto": "Ver todo Hogar",
+      "fondo": "blanco",
+      "marcas": "",
+      "ayuda": false
+    },
+    {
+      "tipo": "productos",
+      "titulo": "Repuestos por marca",
+      "seccion": "repuestos",
+      "cantidad": 8,
+      "enlace_texto": "Ver todos los repuestos",
+      "fondo": "azul",
+      "marcas": "Oster, Black, Imusa, Electrolux, Karcher, Bosch, Hamilton",
+      "ayuda": true
+    },
+    {
+      "tipo": "productos",
+      "titulo": "Equipos destacados",
+      "seccion": "equipos",
+      "cantidad": 4,
+      "enlace_texto": "Ver todos los equipos",
+      "fondo": "rojo",
+      "marcas": "",
+      "ayuda": false
+    },
+    {
+      "tipo": "resenas",
+      "titulo": "Lo que dicen nuestros clientes",
+      "fondo": "blanco"
+    }
+  ]
 }

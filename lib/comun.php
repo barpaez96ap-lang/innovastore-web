@@ -1,0 +1,146 @@
+<?php
+// Funciones compartidas del panel, el editor y las API. No se abre directamente (lib/.htaccess lo bloquea).
+declare(strict_types=1);
+
+define('RAIZ', dirname(__DIR__));
+define('DATOS', RAIZ . '/datos');
+define('IMGDIR', DATOS . '/img');
+define('F_CONTENIDO', DATOS . '/contenido.json');
+define('F_ADMIN', DATOS . '/admin.json');
+define('F_INTENTOS', DATOS . '/intentos.json');
+define('F_RESENAS', DATOS . '/resenas.json');
+
+function preparar_datos(): void {
+    foreach ([DATOS, IMGDIR] as $d) { if (!is_dir($d)) @mkdir($d, 0755, true); }
+    if (!is_file(DATOS . '/.htaccess')) {
+        @file_put_contents(DATOS . '/.htaccess', "Options -Indexes\n<FilesMatch \"\\.(json|php[0-9]?|phtml|phar|htaccess|tmp)$\">\nRequire all denied\n</FilesMatch>\n");
+    }
+}
+function h($s): string { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
+function readj(string $f): array { return is_file($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : []; }
+function writej(string $f, array $d): bool {
+    preparar_datos();
+    $tmp = $f . '.' . bin2hex(random_bytes(4)) . '.tmp';
+    if (file_put_contents($tmp, json_encode($d, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), LOCK_EX) === false) return false;
+    return rename($tmp, $f);
+}
+function defaults(): array { return readj(RAIZ . '/contenido.default.json'); }
+
+// Sesión del panel
+function iniciar_sesion(): void {
+    if (session_status() === PHP_SESSION_ACTIVE) return;
+    $https = !empty($_SERVER['HTTPS']) || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+    session_set_cookie_params(['lifetime' => 0, 'path' => '/admin/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Strict']);
+    session_name('innova_admin');
+    session_start();
+}
+function csrf(): string { if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(32)); return $_SESSION['csrf']; }
+function csrf_ok(?string $t = null): bool { $t = $t ?? (string)($_POST['csrf'] ?? ''); return $t !== '' && hash_equals($_SESSION['csrf'] ?? '', $t); }
+function logueado(): bool { return !empty($_SESSION['ok']); }
+function json_out($d, int $code = 200): void {
+    http_response_code($code);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    header('X-Content-Type-Options: nosniff');
+    echo json_encode($d, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+// Imagen subida: valida tipo real y guarda con nombre aleatorio
+function guardar_imagen(array $f): array {
+    preparar_datos();
+    if (($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) return [null, 'La imagen no se pudo subir.'];
+    if ($f['size'] > 4 * 1024 * 1024) return [null, 'La imagen pesa más de 4 MB.'];
+    $info = @getimagesize($f['tmp_name']);
+    $ext = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'][$info[2] ?? 0] ?? null;
+    if (!$ext) return [null, 'La imagen debe ser JPG, PNG o WEBP.'];
+    $name = bin2hex(random_bytes(8)) . '.' . $ext;
+    if (!move_uploaded_file($f['tmp_name'], IMGDIR . "/$name")) return [null, 'No se pudo guardar la imagen.'];
+    @chmod(IMGDIR . "/$name", 0644);
+    return ["/datos/img/$name", null];
+}
+
+// ---------- Bloques del inicio ----------
+function home_actual(): array {
+    $def = defaults(); $sav = readj(F_CONTENIDO);
+    if (isset($sav['home']) && is_array($sav['home'])) return $sav['home'];
+    $home = $def['home'] ?? [];
+    // Textos que se guardaron con la versión anterior del panel
+    foreach ($home as &$b) {
+        if ($b['tipo'] === 'titular' && !empty($sav['titular'])) $b['texto'] = $sav['titular'];
+        if ($b['tipo'] === 'puertas') foreach ($b['tarjetas'] as $i => &$t) {
+            foreach (['etiqueta', 'titulo', 'texto', 'boton', 'imagen'] as $k) { $key = 't' . ($i + 1) . '_' . $k; if (!empty($sav[$key])) $t[$k] = $sav[$key]; }
+        }
+        unset($t);
+        if ($b['tipo'] === 'franja') {
+            if (!empty($sav['confianza1'])) $b['items'][0]['texto'] = $sav['confianza1'];
+            if (!empty($sav['confianza2'])) $b['items'][1]['texto'] = $sav['confianza2'];
+        }
+        if ($b['tipo'] === 'productos') {
+            $k = ['hogar' => 'bloque_hogar', 'repuestos' => 'bloque_repuestos', 'equipos' => 'bloque_equipos'][$b['seccion']] ?? '';
+            if ($k && !empty($sav[$k])) $b['titulo'] = $sav[$k];
+        }
+    }
+    unset($b);
+    return $home;
+}
+
+function limpiar_txt($v, int $max): string {
+    $v = str_replace(["\r\n", "\r"], "\n", strip_tags((string)$v));
+    $v = preg_replace("/\n{3,}/", "\n\n", trim($v));
+    return mb_substr($v, 0, $max);
+}
+function valido($v, string $t) {
+    switch ($t) {
+        case 't80': case 't120': case 't200': case 't600': return limpiar_txt(is_scalar($v) ? $v : '', (int)substr($t, 1));
+        case 'bool': return (bool)$v;
+        case 'al': return in_array($v, ['izq', 'centro', 'der'], true) ? $v : 'izq';
+        case 'fondo': return in_array($v, ['blanco', 'verde', 'azul', 'rojo'], true) ? $v : 'blanco';
+        case 'color': return in_array($v, ['verde', 'azul', 'rojo', 'negro'], true) ? $v : 'verde';
+        case 'sec': return in_array($v, ['hogar', 'repuestos', 'equipos'], true) ? $v : 'hogar';
+        case 'num': return in_array((int)$v, [4, 8, 12], true) ? (int)$v : 4;
+        case 'lado': return $v === 'der' ? 'der' : 'izq';
+        case 'altura': return in_array($v, ['baja', 'media', 'alta'], true) ? $v : 'media';
+        case 'item': return in_array($v, ['texto', 'whatsapp', 'correo'], true) ? $v : 'texto';
+        case 'link': return (is_string($v) && preg_match('~^(/[^\s"\'<>]*|https://[^\s"\'<>]+|whatsapp)$~i', $v)) ? mb_substr($v, 0, 300) : '/';
+        case 'img': return (is_string($v) && preg_match('~^(https://[^\s"\'()<>\\\\]+|/datos/img/[a-f0-9]{16}\.(jpg|png|webp))$~', $v)) ? mb_substr($v, 0, 400) : '';
+    }
+    return null;
+}
+function esquema(): array {
+    $btn = ['boton' => 't80', 'enlace' => 'link', 'color' => 'color'];
+    return [
+        'titular' => ['texto' => 't200', 'alineacion' => 'al'],
+        'puertas' => ['tarjetas' => ['max' => 3, 'campos' => ['etiqueta' => 't80', 'titulo' => 't80', 'texto' => 't200', 'imagen' => 'img'] + $btn]],
+        'franja' => ['items' => ['max' => 4, 'campos' => ['tipo' => 'item', 'texto' => 't120']]],
+        'productos' => ['titulo' => 't120', 'seccion' => 'sec', 'cantidad' => 'num', 'enlace_texto' => 't80', 'marcas' => 't200', 'ayuda' => 'bool'],
+        'texto' => ['titulo' => 't120', 'texto' => 't600', 'alineacion' => 'al'],
+        'imagen_texto' => ['titulo' => 't120', 'texto' => 't600', 'imagen' => 'img', 'lado' => 'lado'] + $btn,
+        'banner' => ['titulo' => 't120', 'texto' => 't200', 'imagen' => 'img', 'altura' => 'altura', 'alineacion' => 'al'] + $btn,
+        'boton' => ['alineacion' => 'al'] + $btn,
+        'resenas' => ['titulo' => 't120'],
+    ];
+}
+function sanear_home($home): array {
+    if (!is_array($home)) return [];
+    $esq = esquema(); $out = [];
+    foreach (array_slice(array_values($home), 0, 40) as $b) {
+        if (!is_array($b) || !isset($esq[$b['tipo'] ?? ''])) continue;
+        $n = ['tipo' => $b['tipo'], 'oculto' => !empty($b['oculto']), 'fondo' => valido($b['fondo'] ?? '', 'fondo')];
+        foreach ($esq[$b['tipo']] as $k => $t) {
+            if (is_array($t)) {
+                $lista = [];
+                foreach (array_slice(is_array($b[$k] ?? null) ? array_values($b[$k]) : [], 0, $t['max']) as $x) {
+                    if (!is_array($x)) continue;
+                    $y = []; foreach ($t['campos'] as $ck => $ct) $y[$ck] = valido($x[$ck] ?? '', $ct);
+                    $lista[] = $y;
+                }
+                $n[$k] = $lista;
+            } else {
+                $n[$k] = valido($b[$k] ?? '', $t);
+            }
+        }
+        $out[] = $n;
+    }
+    return $out;
+}
