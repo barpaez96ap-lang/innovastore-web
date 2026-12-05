@@ -32,7 +32,7 @@ section.block{padding:32px 0}
 .head h2{margin:0;font-size:30px;font-weight:800}.head a{font-weight:700;font-size:15px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
 .card{background:#fff;border:1px solid #E4E2DC;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
-.card .ph{height:180px;border-radius:10px;background:#EFEDE7 center/contain no-repeat;display:block}
+.card .ph{height:180px;border-radius:10px;background:#FFFFFF center/contain no-repeat;display:block}
 .card .nm{margin:0;font-size:15px;font-weight:600;line-height:1.35;color:#1B1D1F;text-decoration:none;min-height:40px}
 .card .pr{margin:0;font-size:19px;font-weight:800}
 .card .btn{height:44px;margin-top:auto}
@@ -56,7 +56,7 @@ footer.foot p{margin:0}
 .msg{font-weight:600;color:#0E713B;min-height:24px}
 table.cart{width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden}
 table.cart td,table.cart th{padding:14px;border-bottom:1px solid #E4E2DC;text-align:left;vertical-align:middle}
-.cart-img{width:64px;height:64px;background:#EFEDE7 center/contain no-repeat;border-radius:8px}
+.cart-img{width:64px;height:64px;background:#FFFFFF center/contain no-repeat;border-radius:8px}
 .total{font-size:22px;font-weight:800;margin:20px 0}
 .empty{padding:40px;background:#fff;border-radius:16px;text-align:center}
 @media (max-width:640px){.door h2{font-size:32px}.pdp h1{font-size:26px}}
