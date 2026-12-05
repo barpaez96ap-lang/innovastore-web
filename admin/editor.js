@@ -4,13 +4,13 @@
   var CSRF = document.querySelector('meta[name=csrf]').content;
   var home = [], datos = {}, dirty = false, undo = [];
   var el = document.getElementById('home'), drawer = document.getElementById('drawer');
-  var NOMBRES = { titular: 'Titular', puertas: 'Tarjetas de secciones', franja: 'Franja de mensajes', productos: 'Productos', texto: 'Texto', imagen_texto: 'Imagen y texto', banner: 'Banner', boton: 'Botón', resenas: 'Recomendaciones' };
+  var NOMBRES = { titular: 'Titular', puertas: 'Tarjetas de secciones', franja: 'Franja de mensajes', productos: 'Carrusel de productos', texto: 'Texto', imagen_texto: 'Imagen y texto', banner: 'Banner', boton: 'Botón', resenas: 'Recomendaciones' };
   var NUEVOS = {
     texto: { d: 'Título y párrafo', b: { tipo: 'texto', titulo: 'Nuevo título', texto: 'Escribe aquí tu texto.', alineacion: 'centro', fondo: 'blanco' } },
     imagen_texto: { d: 'Foto a un lado, texto al otro', b: { tipo: 'imagen_texto', titulo: 'Nuevo título', texto: 'Escribe aquí tu texto.', imagen: '', lado: 'izq', boton: 'Ver más', enlace: '/hogar/', color: 'verde', fondo: 'blanco' } },
     banner: { d: 'Imagen grande con texto encima', b: { tipo: 'banner', titulo: 'Oferta especial', texto: 'Cuenta aquí tu promoción.', imagen: '', altura: 'media', alineacion: 'izq', boton: 'Ver ofertas', enlace: '/hogar/', color: 'rojo', fondo: 'blanco' } },
     boton: { d: 'Un botón suelto', b: { tipo: 'boton', boton: 'Escríbenos por WhatsApp', enlace: 'whatsapp', color: 'verde', alineacion: 'centro', fondo: 'blanco' } },
-    productos: { d: 'Fila de productos de una sección', b: { tipo: 'productos', titulo: 'Productos destacados', seccion: 'hogar', cantidad: 4, enlace_texto: 'Ver todo', marcas: '', ayuda: false, fondo: 'blanco' } },
+    productos: { d: 'Carrusel de productos de una sección', b: { tipo: 'productos', titulo: 'Productos destacados', seccion: 'hogar', cantidad: 0, enlace_texto: 'Ver todo', marcas: '', ayuda: false, fondo: 'blanco' } },
     resenas: { d: 'Recomendaciones de clientes', b: { tipo: 'resenas', titulo: 'Lo que dicen nuestros clientes', fondo: 'blanco' } },
     titular: { d: 'Título grande', b: { tipo: 'titular', texto: 'Nuevo titular', alineacion: 'izq', fondo: 'blanco' } }
   };
@@ -194,7 +194,7 @@
     if ('imagen' in b) h += '<label>Imagen</label><button type="button" class="mini" data-img="imagen">Cambiar imagen</button>';
     if (b.tipo === 'productos') {
       h += sel('seccion', 'Sección', [['hogar', 'Hogar'], ['repuestos', 'Repuestos'], ['equipos', 'Equipos']], b.seccion);
-      h += sel('cantidad', 'Cuántos productos', [['4', '4'], ['8', '8'], ['12', '12']], String(b.cantidad || 4));
+      h += sel('cantidad', 'Productos en el carrusel', [['0', 'Todos los de la sección'], ['8', '8'], ['12', '12']], String(b.cantidad || 0));
       h += '<label for="marcas">Botones de marcas (separadas por coma, vacío = sin botones)</label><input type="text" id="marcas" data-k="marcas" value="' + esc(b.marcas || '') + '">';
       h += '<label class="chk"><input type="checkbox" data-k="ayuda"' + (b.ayuda ? ' checked' : '') + '> Mostrar "¿No encuentras tu pieza? … WhatsApp"</label>';
     }

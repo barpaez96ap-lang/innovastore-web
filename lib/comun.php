@@ -63,7 +63,7 @@ function guardar_imagen(array $f): array {
 // ---------- Bloques del inicio ----------
 function home_actual(): array {
     $def = defaults(); $sav = readj(F_CONTENIDO);
-    if (isset($sav['home']) && is_array($sav['home'])) return $sav['home'];
+    if (isset($sav['home']) && is_array($sav['home'])) return array_values(array_filter($sav['home'], fn($b) => ($b['tipo'] ?? '') !== 'franja'));
     $home = $def['home'] ?? [];
     // Textos que se guardaron con la versión anterior del panel
     foreach ($home as &$b) {
@@ -82,7 +82,7 @@ function home_actual(): array {
         }
     }
     unset($b);
-    return $home;
+    return array_values(array_filter($home, fn($b) => ($b['tipo'] ?? '') !== 'franja'));
 }
 
 function limpiar_txt($v, int $max): string {
@@ -98,7 +98,7 @@ function valido($v, string $t) {
         case 'fondo': return in_array($v, ['blanco', 'verde', 'azul', 'rojo'], true) ? $v : 'blanco';
         case 'color': return in_array($v, ['verde', 'azul', 'rojo', 'negro'], true) ? $v : 'verde';
         case 'sec': return in_array($v, ['hogar', 'repuestos', 'equipos'], true) ? $v : 'hogar';
-        case 'num': return in_array((int)$v, [4, 8, 12], true) ? (int)$v : 4;
+        case 'num': return in_array((int)$v, [8, 12], true) ? (int)$v : 0;
         case 'lado': return $v === 'der' ? 'der' : 'izq';
         case 'altura': return in_array($v, ['baja', 'media', 'alta'], true) ? $v : 'media';
         case 'item': return in_array($v, ['texto', 'whatsapp', 'correo'], true) ? $v : 'texto';

@@ -35,8 +35,8 @@
         var inner = '<p class="kick"' + E(ctx, p + 'etiqueta') + '>' + txt(ctx, p + 'etiqueta', t.etiqueta, 'ETIQUETA') + '</p>' +
           '<h2' + E(ctx, p + 'titulo') + '>' + txt(ctx, p + 'titulo', t.titulo, 'Título') + '</h2>' +
           '<p class="txt"' + E(ctx, p + 'texto') + '>' + txt(ctx, p + 'texto', t.texto, 'Texto') + '</p>' +
-          '<span>' + (ctx.edit ? btn(ctx, t, p) : '<span class="btn b-' + c + '">' + esc(t.boton) + '</span>') + '</span>' +
-          img(ctx, t.imagen, p + 'imagen', 'art');
+          img(ctx, t.imagen, p + 'imagen', 'art') +
+          '<span class="door-cta">' + (ctx.edit ? btn(ctx, t, p) : '<span class="btn b-' + c + '">' + esc(t.boton) + '</span>') + '</span>';
         return ctx.edit ? '<div class="door d-' + c + '">' + inner + '</div>'
           : '<a class="door d-' + c + '" href="' + esc(href(t.enlace)) + '"' + waAttr(t.enlace) + '>' + inner + '</a>';
       }).join('');
@@ -53,12 +53,14 @@
     },
     productos: function (b, ctx) {
       var sec = SECBTN[b.seccion] ? b.seccion : 'hogar';
-      var slugs = ((window.SECCIONES || {})[sec] || []).slice(0, [4, 8, 12].indexOf(+b.cantidad) >= 0 ? +b.cantidad : 4);
+      var todos = (window.SECCIONES || {})[sec] || []; var slugs = [8, 12].indexOf(+b.cantidad) >= 0 ? todos.slice(0, +b.cantidad) : todos;
       var marcas = String(b.marcas || '').split(',').map(function (m) { return m.trim(); }).filter(Boolean);
       return '<div class="wrap block"><div class="head"><h2' + E(ctx, 'titulo') + '>' + txt(ctx, 'titulo', b.titulo, 'Título') + '</h2>' +
         '<a href="/' + sec + '/"' + E(ctx, 'enlace_texto') + '>' + txt(ctx, 'enlace_texto', b.enlace_texto, 'Ver todo') + '</a></div>' +
         (marcas.length ? '<div class="chips">' + marcas.map(function (m) { return '<a class="chip" href="/buscar/?q=' + encodeURIComponent(m) + '">' + esc(m) + '</a>'; }).join('') + '</div>' : '') +
+        '<div class="carr"><button type="button" class="carr-btn" data-carr="-1" aria-label="Ver productos anteriores">‹</button>' +
         '<div class="grid" data-btn="' + SECBTN[sec] + '" data-grid="' + esc(slugs.join(',')) + '"><p>Cargando productos…</p></div>' +
+        '<button type="button" class="carr-btn" data-carr="1" aria-label="Ver más productos">›</button></div>' +
         (b.ayuda ? '<p class="ayuda">¿No encuentras tu pieza? <a href="https://wa.me/" data-wa="Hola, busco un repuesto" target="_blank" rel="noopener">Mándanos una foto por WhatsApp</a> y te decimos cuál es.</p>' : '') +
         '</div>';
     },
@@ -149,6 +151,13 @@
       .then(function (d) { msg.textContent = d.ok ? '¡Gracias! Publicaremos tu recomendación cuando la revisemos.' : (d.error || 'No pudimos enviarla. Intenta de nuevo.'); if (d.ok) { var f = document.querySelector('.rs-form textarea'); if (f) f.value = ''; } })
       .catch(function () { msg.textContent = 'No pudimos enviarla. Intenta de nuevo.'; });
   }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-carr]'); if (!b) return;
+    var g = b.parentNode.querySelector('.grid'); if (!g) return;
+    var card = g.firstElementChild; var step = card ? card.getBoundingClientRect().width + 20 : g.clientWidth;
+    g.scrollBy({ left: +b.getAttribute('data-carr') * step * (innerWidth < 560 ? 1 : 2), behavior: 'smooth' });
+  });
 
   window.InnovaBloques = { render: render, resenas: resenas, okImg: okImg, okLink: okLink, esc: esc };
 })();

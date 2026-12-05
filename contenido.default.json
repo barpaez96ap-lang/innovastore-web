@@ -70,28 +70,10 @@
       ]
     },
     {
-      "tipo": "franja",
-      "fondo": "blanco",
-      "items": [
-        {
-          "tipo": "texto",
-          "texto": "Envíos a toda Colombia"
-        },
-        {
-          "tipo": "whatsapp",
-          "texto": "Asesoría por WhatsApp"
-        },
-        {
-          "tipo": "correo",
-          "texto": ""
-        }
-      ]
-    },
-    {
       "tipo": "productos",
       "titulo": "Lo más vendido en Hogar",
       "seccion": "hogar",
-      "cantidad": 4,
+      "cantidad": 0,
       "enlace_texto": "Ver todo Hogar",
       "fondo": "blanco",
       "marcas": "",
@@ -101,7 +83,7 @@
       "tipo": "productos",
       "titulo": "Repuestos por marca",
       "seccion": "repuestos",
-      "cantidad": 8,
+      "cantidad": 0,
       "enlace_texto": "Ver todos los repuestos",
       "fondo": "azul",
       "marcas": "Oster, Black, Imusa, Electrolux, Karcher, Bosch, Hamilton",
@@ -111,7 +93,7 @@
       "tipo": "productos",
       "titulo": "Equipos destacados",
       "seccion": "equipos",
-      "cantidad": 4,
+      "cantidad": 0,
       "enlace_texto": "Ver todos los equipos",
       "fondo": "rojo",
       "marcas": "",
