@@ -1,0 +1,10 @@
+DirectoryIndex index.html
+ErrorDocument 404 /index.html
+RewriteEngine On
+RewriteRule ^categorias-de-producto/hogar(/.*)?$ /hogar/ [R=301,L]
+RewriteRule ^categorias-de-producto/electrodomesticos/(licuadora|batidora|cafetera|maquina-selladora)/?$ /hogar/ [R=301,L]
+RewriteRule ^categorias-de-producto/repuestos(/.*)?$ /repuestos/ [R=301,L]
+RewriteRule ^categorias-de-producto/(agro|energia)(/.*)?$ /equipos/ [R=301,L]
+RewriteRule ^categorias-de-producto/electrodomesticos/herramientas(/.*)?$ /equipos/ [R=301,L]
+RewriteRule ^categorias-de-producto/(llaveros|productos-en-oferta|sin-categoria)(/.*)?$ / [R=301,L]
+RewriteRule ^productos/?$ / [R=301,L]
