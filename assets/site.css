@@ -13,7 +13,7 @@ form.search button{height:48px;padding:0 20px;border:0;border-radius:0 10px 10px
 nav.main{display:flex;flex-wrap:wrap;gap:8px 22px;font-weight:600;font-size:15px}
 nav.main a{text-decoration:none}
 .c-hogar{color:#0E713B}.c-rep{color:#13609F}.c-eq{color:#C21E34}.c-ink{color:#1B1D1F}
-h1.lead{font-size:30px;font-weight:800;margin:32px 0 0}
+h1.lead{font-size:30px;font-weight:800;margin:32px 0 0;text-align:center}
 .doors{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;padding:20px 0 8px}
 .door{border-radius:20px;padding:32px;display:flex;flex-direction:column;gap:16px;min-height:380px;text-decoration:none}
 .door p{margin:0}.door h2{margin:0;font-size:40px;line-height:1.05;font-weight:800}
