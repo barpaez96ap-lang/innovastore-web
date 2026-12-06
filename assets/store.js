@@ -53,9 +53,9 @@ function aplicar(c){
 }
 function contenido(){if(window.INNOVA_EDITOR)return;fetch('/api/contenido.php',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(c){if(!c)return;
  var h=document.getElementById('home');
- if(h&&window.InnovaBloques&&Array.isArray(c.home)){h.innerHTML=InnovaBloques.render(c.home,{});grids();InnovaBloques.resenas(c.google_client_id||'')}
+ if(h&&window.InnovaBloques&&Array.isArray(c.home)){h.innerHTML=InnovaBloques.render(c.home,{});var f=c.home.filter(function(b){return !b.oculto})[0];document.body.classList.toggle('hero-full',!!(f&&f.tipo==='carrusel'));grids();InnovaBloques.resenas(c.google_client_id||'')}
  aplicar(c);
 }).catch(function(){})}
-window.innovaGrids=function(){grids()};window.innovaAplicar=aplicar;
+window.innovaGrids=function(){grids()};function sc(){document.body.classList.toggle('scrolled',scrollY>40)}addEventListener('scroll',sc,{passive:true});sc();window.innovaAplicar=aplicar;
 badge();contenido();grids();pdp();cart();
 })();
