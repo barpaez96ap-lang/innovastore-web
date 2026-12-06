@@ -207,8 +207,8 @@
     if (b.tipo === 'carrusel') (b.slides || []).forEach(function (t, j) {
       h += '<div class="sub" data-slide="' + j + '"><label>Banner ' + (j + 1) + '</label>' + linkFields(t.enlace || '/', 's' + j) +
         '<label for="sc' + j + '">Color (si no tiene imagen)</label><select id="sc' + j + '" data-sc>' + opts(COLORES, t.color) + '</select>' +
-        '<button type="button" class="mini" data-img="slides.' + j + '.imagen">Cambiar imagen</button> ' + (t.imagen ? '<button type="button" class="mini" data-quitar="slides.' + j + '.imagen">Quitar imagen</button>' : '') +
-        '<p style="font-size:12px;color:#6B7075;margin:6px 0 0">Tamaño ideal: 1600 × 500 px.</p></div>';
+        '<button type="button" class="mini" data-img="slides.' + j + '.imagen">' + (t.imagen ? 'Cambiar imagen' : 'Subir imagen completa') + '</button> ' + (t.imagen ? '<button type="button" class="mini" data-quitar="slides.' + j + '.imagen">Quitar imagen</button>' : '') +
+        '<p style="font-size:12px;color:#6B7075;margin:6px 0 0">Tamaño ideal: 1600 × 500 px. Con imagen, el banner muestra solo la imagen de lado a lado.</p>' + (t.imagen ? '<label class="chk"><input type="checkbox" data-ct' + (t.con_texto ? ' checked' : '') + '> Mostrar texto y botón encima de la imagen</label>' : '') + '</div>';
     });
     if (b.tipo === 'franja') (b.items || []).forEach(function (t, j) {
       h += sel('it' + j, 'Mensaje ' + (j + 1), [['texto', 'Texto'], ['whatsapp', 'WhatsApp'], ['correo', 'Correo']], t.tipo);
@@ -230,7 +230,7 @@
     else if (k && /^it\d$/.test(k)) b.items[+k.slice(2)].tipo = t.value;
     else if (k) b[k] = t.value;
     var sl = t.closest('[data-slide]');
-    if (sl) { var o = b.slides[+sl.getAttribute('data-slide')]; var l2 = leerLink(sl); if (l2 !== null) o.enlace = l2; o.color = sl.querySelector('[data-sc]').value; }
+    if (sl) { var o = b.slides[+sl.getAttribute('data-slide')]; var l2 = leerLink(sl); if (l2 !== null) o.enlace = l2; o.color = sl.querySelector('[data-sc]').value; var ct = sl.querySelector('[data-ct]'); if (ct) o.con_texto = ct.checked; }
     var card = t.closest('[data-card]');
     if (card) { var c = b.tarjetas[+card.getAttribute('data-card')]; var l = leerLink(card); if (l !== null) c.enlace = l; c.color = card.querySelector('[data-cc]').value; }
     setDirty(true); render();

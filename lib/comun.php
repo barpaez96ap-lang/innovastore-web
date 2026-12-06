@@ -114,7 +114,7 @@ function valido($v, string $t) {
 function esquema(): array {
     $btn = ['boton' => 't80', 'enlace' => 'link', 'color' => 'color'];
     return [
-        'carrusel' => ['slides' => ['max' => 3, 'campos' => ['titulo' => 't120', 'texto' => 't200', 'imagen' => 'img'] + $btn]],
+        'carrusel' => ['slides' => ['max' => 3, 'campos' => ['titulo' => 't120', 'texto' => 't200', 'imagen' => 'img', 'con_texto' => 'bool'] + $btn]],
         'titular' => ['texto' => 't200', 'alineacion' => 'al'],
         'puertas' => ['tarjetas' => ['max' => 3, 'campos' => ['etiqueta' => 't80', 'titulo' => 't80', 'texto' => 't200', 'imagen' => 'img'] + $btn]],
         'franja' => ['items' => ['max' => 4, 'campos' => ['tipo' => 'item', 'texto' => 't120']]],

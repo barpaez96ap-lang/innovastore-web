@@ -151,7 +151,7 @@ page('Panel de Innova Store', $out, true);
 
 function page(string $title, string $body, bool $logged = false): void {
   echo '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow">'
-    . '<title>' . h($title) . ' · Innova Store</title><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/assets/site.css?v=10">'
+    . '<title>' . h($title) . ' · Innova Store</title><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/assets/site.css?v=11">'
     . '<style>.adm{max-width:780px;margin:0 auto;padding:24px}.adm header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:8px}.adm header img{height:56px}'
     . '.adm h1{font-size:28px;margin:8px 0 16px}fieldset{border:1px solid #E4E2DC;border-radius:14px;padding:16px 20px 20px;margin:0 0 20px}legend{font-weight:800;padding:0 8px;color:#0E713B}'
     . '.adm label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}.adm input[type=text],.adm input[type=tel],.adm input[type=email],.adm input[type=url],.adm input[type=password],.adm textarea{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #CFCCC4;border-radius:10px;font:inherit;font-size:15px}'

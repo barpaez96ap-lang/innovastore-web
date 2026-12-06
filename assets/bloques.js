@@ -30,8 +30,9 @@
       var sl = (b.slides || []).slice(0, 3);
       var slides = sl.map(function (t, i) {
         var p = 'slides.' + i + '.', st = okImg(t.imagen) ? ' style="background-image:url(&quot;' + esc(t.imagen) + '&quot;)"' : '';
-        var cls = 'hero-slide c-' + (COL[t.color] ? t.color : 'verde') + (okImg(t.imagen) ? '' : ' sin-img');
-        var inner = '<div class="hero-in"><h2' + E(ctx, p + 'titulo') + '>' + txt(ctx, p + 'titulo', t.titulo, 'Título del banner') + '</h2><p' + E(ctx, p + 'texto') + '>' + txt(ctx, p + 'texto', t.texto, 'Texto') + '</p>' +
+        var solo = okImg(t.imagen) && !t.con_texto;
+        var cls = 'hero-slide c-' + (COL[t.color] ? t.color : 'verde') + (okImg(t.imagen) ? '' : ' sin-img') + (solo ? ' solo-img' : '');
+        var inner = solo ? (ctx.edit ? '<span class="ph-img" style="opacity:0"></span>' : '<span class="sr">' + esc(t.titulo) + '</span>') : '<div class="hero-in"><h2' + E(ctx, p + 'titulo') + '>' + txt(ctx, p + 'titulo', t.titulo, 'Título del banner') + '</h2><p' + E(ctx, p + 'texto') + '>' + txt(ctx, p + 'texto', t.texto, 'Texto') + '</p>' +
           (ctx.edit ? btn(ctx, t, p) : (t.boton ? '<span class="btn">' + esc(t.boton) + '</span>' : '')) + '</div>';
         return ctx.edit ? '<div class="' + cls + '"' + st + ' data-ei="' + p + 'imagen">' + inner + '</div>'
           : '<a class="' + cls + '"' + st + ' href="' + esc(href(t.enlace)) + '"' + waAttr(t.enlace) + '>' + inner + '</a>';

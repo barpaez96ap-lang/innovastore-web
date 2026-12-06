@@ -15,7 +15,7 @@ $tok = h(csrf());
 <meta name="csrf" content="<?= $tok ?>">
 <title>Editor del inicio · Innova Store</title>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=10">
+<link rel="stylesheet" href="/assets/site.css?v=11">
 <style>
 body{padding-top:64px;background:#F1F2F4}
 .ed-bar{position:fixed;top:0;left:0;right:0;z-index:50;height:64px;background:#1B1D1F;color:#fff;display:flex;align-items:center;gap:10px;padding:0 16px;box-shadow:0 2px 10px rgba(0,0,0,.2)}
@@ -65,7 +65,7 @@ body{padding-top:64px;background:#F1F2F4}
 .ed-drawer .chk{display:flex;gap:8px;align-items:center;font-weight:600}
 .ed-drawer .sub{border-top:1px solid #EEE;margin-top:16px;padding-top:4px}
 .ed-drawer .mini{height:36px;padding:0 12px;border-radius:9px;border:1px solid #CFCCC4;background:#fff;font:inherit;font-weight:700;cursor:pointer;margin-top:6px}
-#home .hero-track{flex-direction:column;transform:none!important}#home .hero-slide{border-bottom:3px solid #fff}#home .hero-nav,#home .hero-dots{display:none}
+#home .hero-track{flex-direction:column;transform:none!important}#home .hero-slide{border-bottom:3px solid #fff}#home .hero-slide.sin-img:after{content:"Clic aquí para subir la imagen del banner (1600 × 500 px)";position:absolute;right:16px;bottom:12px;background:rgba(0,0,0,.55);color:#fff;font-size:13px;font-weight:700;padding:6px 12px;border-radius:8px}#home .hero-nav,#home .hero-dots{display:none}
 .ed-toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1B1D1F;color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;z-index:70;display:none;max-width:90vw}
 .ed-toast.err{background:#9B1628}
 .ed-help{max-width:1240px;margin:0 auto;padding:12px 16px 0;color:#4A4F55;font-size:14px}
@@ -91,9 +91,9 @@ body{padding-top:64px;background:#F1F2F4}
 <div class="ed-toast" id="toast" role="status"></div>
 <input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden>
 <script>window.INNOVA_EDITOR = true;</script>
-<script src="/assets/secciones.js?v=10"></script>
-<script src="/assets/bloques.js?v=10"></script>
-<script src="/assets/store.js?v=10"></script>
-<script src="/admin/editor.js?v=10"></script>
+<script src="/assets/secciones.js?v=11"></script>
+<script src="/assets/bloques.js?v=11"></script>
+<script src="/assets/store.js?v=11"></script>
+<script src="/admin/editor.js?v=11"></script>
 </body>
 </html>
