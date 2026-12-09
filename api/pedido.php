@@ -34,7 +34,8 @@ if (!$items) json_out(['ok' => false, 'error' => 'Tu carrito está vacío.'], 40
 
 $ref = 'INV-' . date('ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
 $ped = readj(F_PEDIDOS);
-$ped[$ref] = ['ref' => $ref, 'creado' => date('c'), 'metodo' => $m, 'estado' => 'pendiente', 'total' => $total, 'items' => $items, 'cliente' => $cli];
+$yo = cliente_actual();
+$ped[$ref] = ['ref' => $ref, 'cuenta' => $yo['id'] ?? '', 'creado' => date('c'), 'metodo' => $m, 'estado' => 'pendiente', 'total' => $total, 'items' => $items, 'cliente' => $cli];
 if (!writej(F_PEDIDOS, $ped)) json_out(['ok' => false, 'error' => 'No pudimos guardar el pedido.'], 500);
 
 $base = 'https://' . ($_SERVER['HTTP_HOST'] ?? '');

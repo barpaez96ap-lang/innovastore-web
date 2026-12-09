@@ -12,6 +12,23 @@ define('F_RESENAS', DATOS . '/resenas.json');
 define('F_GOOGLE', DATOS . '/google.json');
 define('F_PAGOS', DATOS . '/pagos.json');
 define('F_PEDIDOS', DATOS . '/pedidos.json');
+define('F_CLIENTES', DATOS . '/clientes.json');
+define('F_VENDEDORES', DATOS . '/vendedores.json');
+function sesion_cliente(): void {
+    if (session_status() === PHP_SESSION_ACTIVE) return;
+    $https = !empty($_SERVER['HTTPS']) || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+    session_set_cookie_params(['lifetime' => 60 * 60 * 24 * 30, 'path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax']);
+    ini_set('session.gc_maxlifetime', (string)(60 * 60 * 24 * 30));
+    session_name('innova_cliente');
+    session_start();
+}
+function cliente_actual(): ?array {
+    sesion_cliente();
+    $id = (string)($_SESSION['cid'] ?? '');
+    if ($id === '') return null;
+    $c = readj(F_CLIENTES)['cuentas'][$id] ?? null;
+    return $c ? $c + ['id' => $id] : null;
+}
 define('TIENDA_API', 'https://api-ecommerce.hostinger.com/v2/channels/scha_01M93JF3NJQ4BVE4KZ55FZRFFR/products?limit=200');
 function http_json(string $url, array $headers = [], ?string $body = null): array {
     $ch = curl_init($url);

@@ -77,7 +77,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   if (!csrf_ok()) { $err = 'La sesión expiró. Vuelve a intentarlo.'; }
   elseif (isset($_POST['pedido'], $_POST['estado'])) {
     $ped = readj(F_PEDIDOS); $r = (string)$_POST['pedido']; $e = (string)$_POST['estado'];
-    if (isset($ped[$r]) && in_array($e, ['pendiente', 'pagado', 'enviado', 'entregado', 'anulado'], true)) { $ped[$r]['estado'] = $e; $ped[$r]['actualizado'] = date('c'); $msg = writej(F_PEDIDOS, $ped) ? "Pedido $r: $e." : 'No se pudo guardar.'; }
+    if (isset($ped[$r]) && in_array($e, ['pendiente', 'pagado', 'enviado', 'entregado', 'anulado'], true)) { $ped[$r]['estado'] = $e; $ped[$r]['guia'] = mb_substr(trim(strip_tags((string)($_POST['guia'] ?? ''))), 0, 120); $ped[$r]['actualizado'] = date('c'); $msg = writej(F_PEDIDOS, $ped) ? "Pedido $r: $e." : 'No se pudo guardar.'; }
+  }
+  elseif (isset($_POST['vendedor'], $_POST['estado'])) {
+    $vs = readj(F_VENDEDORES); $r = (string)$_POST['vendedor']; $e = (string)$_POST['estado'];
+    if (isset($vs[$r]) && in_array($e, ['nueva', 'en contacto', 'aprobada', 'rechazada'], true)) { $vs[$r]['estado'] = $e; $msg = writej(F_VENDEDORES, $vs) ? 'Solicitud actualizada.' : 'No se pudo guardar.'; }
   }
   elseif (isset($_POST['pagos'])) {
     $p = readj(F_PAGOS); $probs = [];
@@ -150,7 +154,18 @@ foreach (array_slice($peds, 0, 60) as $o) {
   $sel = ''; foreach (['pendiente', 'pagado', 'enviado', 'entregado', 'anulado'] as $e) $sel .= '<option' . ($e === $o['estado'] ? ' selected' : '') . '>' . $e . '</option>';
   $out .= '<div class="rs"><div><strong>' . h($o['ref']) . '</strong> <span class="tag t-' . h($o['estado']) . '">' . h($o['estado']) . '</span> · ' . h($MET[$o['metodo']] ?? $o['metodo']) . ' · <strong>$' . number_format($o['total'] / 100, 0, ',', '.') . '</strong>'
     . '<p>' . h($its) . '</p><p class="hint">' . h($c['nombre']) . ' · ' . h($c['telefono']) . ' · ' . h($c['correo']) . ($c['documento'] ? ' · CC ' . h($c['documento']) : '') . '<br>' . h($c['direccion']) . ', ' . h($c['ciudad']) . ($c['notas'] ? '<br>Nota: ' . h($c['notas']) : '') . '<br>' . h(date('d/m/Y H:i', strtotime($o['creado']))) . '</p></div>'
-    . '<form method="post" class="rs-acc"><input type="hidden" name="csrf" value="' . $tok . '"><input type="hidden" name="pedido" value="' . h($o['ref']) . '"><select name="estado">' . $sel . '</select><button class="btn b-hogar">Guardar</button></form></div>';
+    . '<form method="post" class="rs-acc"><input type="hidden" name="csrf" value="' . $tok . '"><input type="hidden" name="pedido" value="' . h($o['ref']) . '"><select name="estado">' . $sel . '</select><input type="text" name="guia" value="' . h($o['guia'] ?? '') . '" placeholder="Guía de envío" style="width:150px"><button class="btn b-hogar">Guardar</button></form></div>';
+}
+$out .= '</fieldset>';
+
+// Solicitudes de vendedores
+$vs = array_values(readj(F_VENDEDORES)); usort($vs, fn($a, $b) => strcmp($b['creada'], $a['creada']));
+$nuevas = array_filter($vs, fn($v) => $v['estado'] === 'nueva');
+$out .= '<fieldset><legend>Vendedores' . ($nuevas ? ' · ' . count($nuevas) . ' nuevas' : '') . '</legend><p class="hint">Empresas que quieren vender en Innova Store (formulario en /vender/). Clientes registrados: ' . count(readj(F_CLIENTES)['cuentas'] ?? []) . '.</p>';
+foreach (array_slice($vs, 0, 60) as $v) {
+  $sel = ''; foreach (['nueva', 'en contacto', 'aprobada', 'rechazada'] as $e) $sel .= '<option' . ($e === $v['estado'] ? ' selected' : '') . '>' . $e . '</option>';
+  $out .= '<div class="rs"><div><strong>' . h($v['empresa']) . '</strong>' . ($v['nit'] ? ' · NIT ' . h($v['nit']) : '') . ' <span class="tag">' . h($v['estado']) . '</span><p>' . h($v['productos']) . '</p><p class="hint">' . h($v['contacto']) . ' · ' . h($v['telefono']) . ' · ' . h($v['correo']) . ' · ' . h($v['ciudad']) . ($v['categoria'] ? ' · ' . h($v['categoria']) : '') . ($v['cantidad'] ? ' · ' . h($v['cantidad']) . ' productos' : '') . ($v['web'] ? '<br>' . h($v['web']) : '') . '<br>' . h(date('d/m/Y H:i', strtotime($v['creada']))) . '</p></div>'
+    . '<form method="post" class="rs-acc"><input type="hidden" name="csrf" value="' . $tok . '"><input type="hidden" name="vendedor" value="' . h($v['id']) . '"><select name="estado">' . $sel . '</select><button class="btn b-hogar">Guardar</button></form></div>';
 }
 $out .= '</fieldset>';
 
