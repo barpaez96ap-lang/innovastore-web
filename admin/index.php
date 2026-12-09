@@ -98,6 +98,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       else $err = 'No se pudo enviar el correo de prueba: ' . $e;
     } else $msg = 'Configuración de correo guardada.';
   }
+  elseif (isset($_POST['seller'], $_POST['accion'])) {
+    $db = readj(F_SELLERS); $id = (string)$_POST['seller']; $acc = (string)$_POST['accion'];
+    $map = ['aprobar' => 'aprobado', 'rechazar' => 'rechazado', 'suspender' => 'suspendido'];
+    if (isset($db['cuentas'][$id], $map[$acc])) {
+      $v = &$db['cuentas'][$id]; $v['estado'] = $map[$acc]; $v['motivo'] = mb_substr(trim(strip_tags((string)($_POST['motivo'] ?? ''))), 0, 300); $v['revisado'] = date('c'); unset($v);
+      if (writej(F_SELLERS, $db)) {
+        $v = $db['cuentas'][$id]; $url = 'https://' . ($_SERVER['HTTP_HOST'] ?? '') . '/vendedores/';
+        $txt = $acc === 'aprobar' ? "¡Hola!\n\nTu cuenta de vendedor en Innova Store fue aprobada. Entra a tu panel: $url\n\nInnova Store"
+          : ($acc === 'rechazar' ? "Hola,\n\nRevisamos tu solicitud de vendedor y por ahora no pudimos aprobarla." . ($v['motivo'] ? "\n\nMotivo: {$v['motivo']}" : '') . "\n\nPuedes corregir tus datos en $url y la revisamos de nuevo.\n\nInnova Store"
+          : "Hola,\n\nTu cuenta de vendedor en Innova Store fue suspendida." . ($v['motivo'] ? "\n\nMotivo: {$v['motivo']}" : '') . "\n\nEscríbenos para más información.\n\nInnova Store");
+        $e = null; $env = enviar_correo($v['correo'], 'Tu cuenta de vendedor · Innova Store', $txt, $e);
+        $msg = 'Vendedor ' . $map[$acc] . '.' . ($env ? ' Le avisamos por correo.' : ' No se pudo enviar el correo de aviso; avísale por WhatsApp.');
+      } else $err = 'No se pudo guardar.';
+    }
+  }
   elseif (isset($_POST['pagos'])) {
     $p = readj(F_PAGOS); $probs = [];
     $pub = trim((string)($_POST['wompi_pub'] ?? '')); $int = trim((string)($_POST['wompi_int'] ?? '')); $mp = trim((string)($_POST['mp_token'] ?? ''));
@@ -189,7 +204,23 @@ foreach ($cumple as $c) { $d = $c['datos']; $dia = (int)substr($d['nacimiento'],
   $out .= '<div class="rs"><div><strong>' . h($d['nombre'] ?? '') . '</strong> · ' . $dia . ' de ' . $MESES[(int)date('n')] . ($hoy ? ' <span class="tag t-aprobada">¡hoy!</span>' : '') . '<p class="hint">' . h($c['correo']) . ($tel ? ' · ' . h($d['telefono']) : '') . '</p></div>' . ($wa ? '<a class="btn b-hogar" href="' . h($wa) . '" target="_blank" rel="noopener">Saludar por WhatsApp</a>' : '') . '</div>'; }
 $out .= '</fieldset>';
 
-// Solicitudes de vendedores
+// Vendedores del marketplace
+$sl = readj(F_SELLERS)['cuentas'] ?? []; uasort($sl, fn($a, $b) => [($a['estado'] !== 'pendiente'), $b['creada']] <=> [($b['estado'] !== 'pendiente'), $a['creada']]);
+$pend = array_filter($sl, fn($v) => $v['estado'] === 'pendiente');
+$out .= '<fieldset><legend>Vendedores del marketplace' . ($pend ? ' · ' . count($pend) . ' por aprobar' : '') . '</legend><p class="hint">Se registran en /vendedores/. Comisión: ' . (COMISION * 100) . '% por venta. Los datos bancarios solo se ven aquí.</p>';
+if (!$sl) $out .= '<p class="hint">Todavía no hay vendedores registrados.</p>';
+foreach ($sl as $id => $v) { $d = $v['datos'];
+  $btn = fn($a, $l, $c) => '<button class="btn ' . $c . '" name="accion" value="' . $a . '">' . $l . '</button>';
+  $out .= '<div class="rs"><div><strong>' . h($d['empresa']) . '</strong> <span class="tag t-' . h($v['estado']) . '">' . h($v['estado']) . '</span>'
+    . '<p class="hint">' . h($d['tipo'] ?: 'Empresa') . ($d['nit'] ? ' · NIT ' . h($d['nit']) : '') . ($d['documento'] ? ' · CC ' . h($d['documento']) : '') . '<br>' . h($d['contacto']) . ' · ' . h($d['telefono']) . ' · ' . h($v['correo']) . '<br>Despacha desde ' . h($d['ciudad']) . ($d['direccion'] ? ', ' . h($d['direccion']) : '') . ' · ' . h($d['categoria'])
+    . ($d['descripcion'] ? '<br>' . h($d['descripcion']) : '') . ($d['web'] ? '<br>' . h($d['web']) : '')
+    . '<br><strong>Pago:</strong> ' . ($d['cuenta'] ? h($d['banco']) . ' · ' . h($d['tipo_cuenta']) . ' ' . h($d['cuenta']) . ' · ' . h($d['titular']) : 'sin cuenta bancaria')
+    . '<br>' . ($v['rut'] ? '<a href="/admin/doc.php?f=' . h($v['rut']) . '" target="_blank" rel="noopener">Ver RUT</a>' : 'Sin RUT') . ' · registrado ' . h(date('d/m/Y', strtotime($v['creada']))) . ($v['motivo'] ?? '' ? '<br>Nota: ' . h($v['motivo']) : '') . '</p></div>'
+    . '<form method="post" class="rs-acc" style="flex-direction:column;align-items:stretch;min-width:190px"><input type="hidden" name="csrf" value="' . $tok . '"><input type="hidden" name="seller" value="' . h($id) . '"><input type="text" name="motivo" placeholder="Motivo (si rechazas)">'
+    . ($v['estado'] !== 'aprobado' ? $btn('aprobar', 'Aprobar', 'b-hogar') : '') . ($v['estado'] === 'pendiente' ? $btn('rechazar', 'Rechazar', 'b-eq') : '') . ($v['estado'] === 'aprobado' ? $btn('suspender', 'Suspender', 'b-dark') : '') . '</form></div>'; }
+$out .= '</fieldset>';
+
+// Solicitudes de vendedores (formulario anterior)
 $vs = array_values(readj(F_VENDEDORES)); usort($vs, fn($a, $b) => strcmp($b['creada'], $a['creada']));
 $nuevas = array_filter($vs, fn($v) => $v['estado'] === 'nueva');
 $out .= '<fieldset><legend>Vendedores' . ($nuevas ? ' · ' . count($nuevas) . ' nuevas' : '') . '</legend><p class="hint">Empresas que quieren vender en Innova Store (formulario en /vender/). Clientes registrados: ' . count(readj(F_CLIENTES)['cuentas'] ?? []) . '.</p>';
@@ -273,7 +304,7 @@ function page(string $title, string $body, bool $logged = false): void {
     . '.hint{color:#4A4F55;font-size:14px}.bar{position:sticky;bottom:0;background:#fff;padding:14px 0;border-top:1px solid #E4E2DC}.adm form .btn{margin-top:12px}'
     . '.hero{display:flex;gap:20px;align-items:center;justify-content:space-between;background:#EAF4EE;border-radius:16px;padding:20px 24px;margin:0 0 20px}.hero h2{margin:0 0 4px;font-size:20px}.hero p{margin:0;color:#33403A}'
     . '.rs{display:flex;gap:16px;justify-content:space-between;border-top:1px solid #EEE;padding:14px 0}.rs p{margin:6px 0 0}.rs-acc{display:flex;gap:8px;align-items:flex-start}.rs-acc .btn{margin:0;height:38px;padding:0 14px;font-size:14px}'
-    . '.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:#EEE}.t-pendiente{background:#FFF3D6;color:#7A5200}.t-aprobada,.t-pagado,.t-entregado{background:#EAF4EE;color:#0A5A2E}.t-enviado{background:#E8F1FA;color:#13609F}.t-anulado{background:#FBEBED;color:#9B1628}'
+    . '.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:#EEE}.t-pendiente{background:#FFF3D6;color:#7A5200}.t-aprobada,.t-pagado,.t-entregado{background:#EAF4EE;color:#0A5A2E}.t-enviado{background:#E8F1FA;color:#13609F}.t-anulado,.t-rechazado,.t-suspendido{background:#FBEBED;color:#9B1628}.t-aprobado{background:#EAF4EE;color:#0A5A2E}'
     . '@media(max-width:640px){.hero,.rs{flex-direction:column;align-items:flex-start}}</style></head><body><div class="adm">'
     . '<header><a href="/"><img src="/assets/logo.png" alt="Innova Store"></a>' . ($logged ? '<a href="?salir=1">Cerrar sesión</a>' : '') . '</header>'
     . '<h1>' . h($title) . '</h1>' . $body . '</div></body></html>';

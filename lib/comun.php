@@ -14,6 +14,35 @@ define('F_PAGOS', DATOS . '/pagos.json');
 define('F_PEDIDOS', DATOS . '/pedidos.json');
 define('F_CLIENTES', DATOS . '/clientes.json');
 define('F_VENDEDORES', DATOS . '/vendedores.json');
+define('F_SELLERS', DATOS . '/sellers.json');
+define('DOCSDIR', DATOS . '/docs');
+define('COMISION', 0.10);
+function sesion_vendedor(): void {
+    if (session_status() === PHP_SESSION_ACTIVE) return;
+    $https = !empty($_SERVER['HTTPS']) || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+    session_set_cookie_params(['lifetime' => 60 * 60 * 24 * 14, 'path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax']);
+    session_name('innova_vendedor');
+    session_start();
+}
+function vendedor_actual(): ?array {
+    sesion_vendedor();
+    $id = (string)($_SESSION['vid'] ?? '');
+    $v = $id !== '' ? (readj(F_SELLERS)['cuentas'][$id] ?? null) : null;
+    return $v ? $v + ['id' => $id] : null;
+}
+// Guarda un documento (PDF o imagen) en una carpeta privada que solo se abre desde el panel.
+function guardar_doc(array $f): array {
+    if (($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) return [null, 'El archivo no se pudo subir.'];
+    if ($f['size'] > 5 * 1024 * 1024) return [null, 'El archivo pesa más de 5 MB.'];
+    $head = (string)file_get_contents($f['tmp_name'], false, null, 0, 5);
+    $ext = str_starts_with($head, '%PDF-') ? 'pdf' : ([IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png'][@getimagesize($f['tmp_name'])[2] ?? 0] ?? null);
+    if (!$ext) return [null, 'El RUT debe ser PDF, JPG o PNG.'];
+    if (!is_dir(DOCSDIR)) @mkdir(DOCSDIR, 0750, true);
+    if (!is_file(DOCSDIR . '/.htaccess')) @file_put_contents(DOCSDIR . '/.htaccess', "Require all denied\n");
+    $name = bin2hex(random_bytes(10)) . '.' . $ext;
+    if (!move_uploaded_file($f['tmp_name'], DOCSDIR . "/$name")) return [null, 'No se pudo guardar el archivo.'];
+    return [$name, null];
+}
 function sesion_cliente(): void {
     if (session_status() === PHP_SESSION_ACTIVE) return;
     $https = !empty($_SERVER['HTTPS']) || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
