@@ -15,6 +15,7 @@ $FIELDS = [
   'correo' => ['Correo', 'email', 'Contacto'],
   'pie_frase' => ['Frase debajo del logo', 'textarea', 'Pie de página'],
   'pie_envios' => ['Línea de envíos', 'text', 'Pie de página'],
+  'pie_direccion' => ['Dirección', 'text', 'Pie de página'],
   'instagram' => ['Enlace de Instagram (vacío = no se muestra)', 'url', 'Pie de página'],
   'facebook' => ['Enlace de Facebook (vacío = no se muestra)', 'url', 'Pie de página'],
   'tiktok' => ['Enlace de TikTok (vacío = no se muestra)', 'url', 'Pie de página'],
