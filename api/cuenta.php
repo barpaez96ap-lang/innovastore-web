@@ -68,10 +68,7 @@ if ($a === 'olvido') {
         $db['cuentas'][$id]['reset'] = ['h' => hash('sha256', $tok), 't' => time() + 3600];
         writej(F_CLIENTES, $db);
         $url = 'https://' . ($_SERVER['HTTP_HOST'] ?? '') . '/cuenta/?restablecer=' . $tok . '&c=' . $id;
-        $from = (string)(readj(F_CONTENIDO)['correo'] ?? 'info@innovastore.com.co');
-        @mail($m, '=?UTF-8?B?' . base64_encode('Recupera tu contraseña · Innova Store') . '?=',
-            "Hola,\n\nPara crear una contraseña nueva entra a este enlace (vence en 1 hora):\n$url\n\nSi no lo pediste, ignora este correo.\n\nInnova Store",
-            "From: Innova Store <$from>\r\nContent-Type: text/plain; charset=UTF-8");
+        enviar_correo($m, 'Recupera tu contraseña · Innova Store', "Hola,\n\nPara crear una contraseña nueva entra a este enlace (vence en 1 hora):\n$url\n\nSi no lo pediste, ignora este correo.\n\nInnova Store");
         break;
     }
     json_out(['ok' => true]); // misma respuesta exista o no la cuenta

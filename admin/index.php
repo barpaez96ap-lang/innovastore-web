@@ -83,6 +83,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $vs = readj(F_VENDEDORES); $r = (string)$_POST['vendedor']; $e = (string)$_POST['estado'];
     if (isset($vs[$r]) && in_array($e, ['nueva', 'en contacto', 'aprobada', 'rechazada'], true)) { $vs[$r]['estado'] = $e; $msg = writej(F_VENDEDORES, $vs) ? 'Solicitud actualizada.' : 'No se pudo guardar.'; }
   }
+  elseif (isset($_POST['correo_cfg'])) {
+    $c = readj(F_CORREO);
+    $c['destino'] = implode(', ', array_filter(array_map('trim', explode(',', (string)($_POST['destino'] ?? ''))), fn($x) => filter_var($x, FILTER_VALIDATE_EMAIL)));
+    $c['host'] = preg_replace('/[^a-z0-9.\-]/i', '', (string)($_POST['host'] ?? '')) ?: 'smtp.gmail.com';
+    $c['puerto'] = in_array((int)($_POST['puerto'] ?? 465), [465, 587], true) ? (int)$_POST['puerto'] : 465;
+    $u = trim((string)($_POST['usuario'] ?? '')); if ($u === '' || filter_var($u, FILTER_VALIDATE_EMAIL)) $c['usuario'] = $u;
+    $k = preg_replace('/\s+/', '', (string)($_POST['clave'] ?? '')); if ($k !== '') $c['clave'] = $k;
+    if ($c['usuario'] === '') $c['clave'] = '';
+    writej(F_CORREO, $c);
+    if (!empty($_POST['probar'])) {
+      $e = null; $to = $c['destino'] ?: ((string)($saved['correo'] ?? '') ?: 'info@innovastore.com.co');
+      if (enviar_correo($to, 'Prueba de avisos · Innova Store', "Si lees esto, los avisos de pedidos y vendedores ya llegan a este correo.\n\nInnova Store", $e)) $msg = "Correo de prueba enviado a $to. Revisa también la carpeta de spam.";
+      else $err = 'No se pudo enviar el correo de prueba: ' . $e;
+    } else $msg = 'Configuración de correo guardada.';
+  }
   elseif (isset($_POST['pagos'])) {
     $p = readj(F_PAGOS); $probs = [];
     $pub = trim((string)($_POST['wompi_pub'] ?? '')); $int = trim((string)($_POST['wompi_int'] ?? '')); $mp = trim((string)($_POST['mp_token'] ?? ''));
@@ -184,6 +199,18 @@ foreach (array_slice($vs, 0, 60) as $v) {
     . '<form method="post" class="rs-acc"><input type="hidden" name="csrf" value="' . $tok . '"><input type="hidden" name="vendedor" value="' . h($v['id']) . '"><select name="estado">' . $sel . '</select><button class="btn b-hogar">Guardar</button></form></div>';
 }
 $out .= '</fieldset>';
+
+// Avisos por correo
+$cc = correo_cfg(); $errs = array_reverse(readj(DATOS . '/correo_errores.json'));
+$out .= '<fieldset><legend>Avisos por correo</legend><form method="post"><input type="hidden" name="csrf" value="' . $tok . '"><input type="hidden" name="correo_cfg" value="1">'
+  . '<p class="hint">A estos correos llegan los pedidos nuevos y las solicitudes de vendedores. Para que lleguen bien, se envían desde una cuenta de Gmail con una <strong>contraseña de aplicación</strong> (Cuenta de Google → Seguridad → Verificación en 2 pasos → Contraseñas de aplicaciones).</p>'
+  . '<label for="cd">Enviar los avisos a (puedes poner varios separados por coma)</label><input id="cd" type="text" name="destino" value="' . h($cc['destino']) . '" placeholder="info@innovastore.com.co">'
+  . '<label for="cu">Cuenta que envía (Gmail)</label><input id="cu" type="email" name="usuario" value="' . h($cc['usuario']) . '" placeholder="tucorreo@gmail.com">'
+  . '<label for="ck">Contraseña de aplicación de esa cuenta (16 letras)</label><input id="ck" type="password" name="clave" autocomplete="off" placeholder="' . ($cc['clave'] ? 'Guardada ✓' : 'xxxx xxxx xxxx xxxx') . '">'
+  . '<details><summary class="hint">Servidor (solo si no usas Gmail)</summary><label for="ch">Servidor SMTP</label><input id="ch" type="text" name="host" value="' . h($cc['host']) . '"><label for="cp">Puerto</label><input id="cp" type="text" name="puerto" value="' . h($cc['puerto']) . '"></details>'
+  . '<button class="btn b-hogar">Guardar</button> <button class="btn b-dark" name="probar" value="1">Guardar y enviar prueba</button></form>'
+  . ($errs ? '<p class="hint"><strong>Últimos avisos que no se pudieron enviar:</strong><br>' . implode('<br>', array_map(fn($x) => h(date('d/m H:i', strtotime($x['t'])) . ' · ' . $x['asunto'] . ' · ' . $x['error']), array_slice($errs, 0, 5))) . '</p>' : '')
+  . '</fieldset>';
 
 // Medios de pago
 $pc = pagos_cfg();

@@ -38,9 +38,43 @@ function http_json(string $url, array $headers = [], ?string $body = null): arra
     return [$code, json_decode((string)$raw, true)];
 }
 function pagos_cfg(): array { return readj(F_PAGOS) + ['wompi_pub' => '', 'wompi_int' => '', 'mp_token' => '', 'nequi' => '3006838220', 'breb_llave' => '', 'breb_qr' => '', 'breb_nombre' => '']; }
+define('F_CORREO', DATOS . '/correo.json');
+function correo_cfg(): array { return readj(F_CORREO) + ['host' => 'smtp.gmail.com', 'puerto' => 465, 'usuario' => '', 'clave' => '', 'destino' => '']; }
+// Envía un correo de texto. Usa SMTP (p. ej. Gmail con contraseña de aplicación) si está configurado; si no, mail().
+function enviar_correo(string $to, string $asunto, string $texto, ?string &$error = null): bool {
+    $c = correo_cfg();
+    $subj = '=?UTF-8?B?' . base64_encode($asunto) . '?=';
+    if ($c['usuario'] === '' || $c['clave'] === '') {
+        $ok = @mail($to, $subj, $texto, "From: Innova Store <" . ($_SERVER['SERVER_ADMIN'] ?? 'no-reply@' . ($_SERVER['HTTP_HOST'] ?? 'localhost')) . ">\r\nContent-Type: text/plain; charset=UTF-8");
+        if (!$ok) $error = 'El servidor no pudo enviar el correo (mail).';
+        return $ok;
+    }
+    $port = (int)$c['puerto'];
+    $fp = @stream_socket_client(($port === 465 ? 'ssl://' : 'tcp://') . $c['host'] . ':' . $port, $en, $es, 15);
+    if (!$fp) { $error = "No se pudo conectar a {$c['host']}:$port ($es)"; return false; }
+    stream_set_timeout($fp, 15);
+    $leer = function () use ($fp) { $r = ''; while (($l = fgets($fp, 515)) !== false) { $r .= $l; if (strlen($l) < 4 || $l[3] === ' ') break; } return $r; };
+    $cmd = function ($x, $esperado) use ($fp, $leer, &$error) { if ($x !== null) fwrite($fp, $x . "\r\n"); $r = $leer(); if ((int)substr($r, 0, 3) !== $esperado) { $error = trim($r) ?: 'Sin respuesta del servidor'; return false; } return true; };
+    $yo = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    $ok = $cmd(null, 220) && $cmd("EHLO $yo", 250);
+    if ($ok && $port !== 465) $ok = $cmd('STARTTLS', 220) && stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT) && $cmd("EHLO $yo", 250);
+    $ok = $ok && $cmd('AUTH LOGIN', 334) && $cmd(base64_encode($c['usuario']), 334) && $cmd(base64_encode($c['clave']), 235);
+    $dest = array_filter(array_map('trim', explode(',', $to)));
+    $ok = $ok && $cmd('MAIL FROM:<' . $c['usuario'] . '>', 250);
+    foreach ($dest as $d) $ok = $ok && $cmd('RCPT TO:<' . $d . '>', 250);
+    if ($ok && $cmd('DATA', 354)) {
+        $body = preg_replace('/^\./m', '..', str_replace(["\r\n", "\n"], ["\n", "\r\n"], $texto));
+        $msg = "From: Innova Store <{$c['usuario']}>\r\nTo: " . implode(', ', $dest) . "\r\nSubject: $subj\r\nDate: " . date('r') . "\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n$body\r\n.";
+        $ok = $cmd($msg, 250);
+    } else $ok = false;
+    @fwrite($fp, "QUIT\r\n"); fclose($fp);
+    return $ok;
+}
 function avisar(string $asunto, string $texto): void {
-    $to = (string)(readj(F_CONTENIDO)['correo'] ?? '') ?: 'info@innovastore.com.co';
-    @mail($to, '=?UTF-8?B?' . base64_encode($asunto) . '?=', $texto, "From: Innova Store <$to>\r\nContent-Type: text/plain; charset=UTF-8");
+    $c = correo_cfg();
+    $to = $c['destino'] ?: ((string)(readj(F_CONTENIDO)['correo'] ?? '') ?: 'info@innovastore.com.co');
+    $err = null;
+    if (!enviar_correo($to, $asunto, $texto, $err)) { $l = readj(DATOS . '/correo_errores.json'); $l[] = ['t' => date('c'), 'asunto' => $asunto, 'error' => $err]; writej(DATOS . '/correo_errores.json', array_slice($l, -20)); }
 }
 function metodos_activos(): array {
     $p = pagos_cfg();
