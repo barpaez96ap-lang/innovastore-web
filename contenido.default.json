@@ -41,7 +41,7 @@
           "boton": "Ver Hogar",
           "enlace": "/hogar/",
           "color": "verde",
-          "imagen": ""
+          "imagen": "/assets/banners/hogar.jpg"
         },
         {
           "titulo": "El repuesto que te falta",
