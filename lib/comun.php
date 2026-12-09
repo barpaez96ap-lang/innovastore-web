@@ -9,6 +9,8 @@ define('F_CONTENIDO', DATOS . '/contenido.json');
 define('F_ADMIN', DATOS . '/admin.json');
 define('F_INTENTOS', DATOS . '/intentos.json');
 define('F_RESENAS', DATOS . '/resenas.json');
+define('F_GOOGLE', DATOS . '/google.json');
+define('F_GCACHE', DATOS . '/google_cache.json');
 
 function preparar_datos(): void {
     foreach ([DATOS, IMGDIR] as $d) { if (!is_dir($d)) @mkdir($d, 0755, true); }

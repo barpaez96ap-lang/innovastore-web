@@ -118,15 +118,29 @@
   function resenas(clientId) {
     var boxes = document.querySelectorAll('[data-resenas]');
     if (!boxes.length) return;
-    fetch('/api/resenas.php', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : { lista: [] }; }).catch(function () { return { lista: [] }; }).then(function (d) {
+    var get = function (u, nc) { return fetch(u, nc ? { cache: 'no-store' } : {}).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); };
+    Promise.all([get('/api/resenas.php', 1), get('/api/google-resenas.php')]).then(function (res) {
+      var d = res[0] || {}, g = res[1] || {};
       var l = d.lista || [];
-      var head = l.length ? '<p class="rs-avg">' + stars(Math.round(d.promedio)) + ' <strong>' + esc(d.promedio) + '</strong> de 5 · ' + l.length + ' recomendaci' + (l.length === 1 ? 'ón' : 'ones') + '</p>' : '<p class="rs-avg">Aún no hay recomendaciones. ¡Sé el primero!</p>';
+      var gh = '';
+      if (g.activo) {
+        var gl = g.lista || [];
+        gh = '<div class="rs-g"><div class="rs-ghead"><span class="rs-glogo" aria-hidden="true">G</span><div><strong>' + esc(g.promedio) + '</strong> ' + stars(Math.round(g.promedio)) + '<br><small>' + esc(g.total) + ' reseñas en Google</small></div>' +
+          '<span class="rs-gbtns">' + (okLink(g.maps) ? '<a class="btn b-dark" href="' + esc(g.maps) + '" target="_blank" rel="noopener">Ver en Google</a>' : '') +
+          '<a class="btn b-hogar" href="' + esc(g.escribir) + '" target="_blank" rel="noopener">Escribe tu reseña</a></span></div>' +
+          (gl.length ? '<div class="rs-grid">' + gl.map(function (x) {
+            var av = okImg(x.foto) ? '<img class="rs-av" src="' + esc(x.foto) + '" alt="" referrerpolicy="no-referrer" loading="lazy">' : '<span class="rs-av" aria-hidden="true">' + esc((x.nombre || '?').charAt(0)) + '</span>';
+            var nm = okLink(x.perfil) ? '<a href="' + esc(x.perfil) + '" target="_blank" rel="noopener">' + esc(x.nombre) + '</a>' : esc(x.nombre);
+            return '<article class="rs-card">' + '<div class="rs-top">' + av + '<div><strong>' + nm + '</strong><br><small>' + esc(x.fecha) + ' · Google</small></div></div>' + stars(x.estrellas) + '<p>' + esc(x.texto) + '</p></article>';
+          }).join('') + '</div>' : '') + '<p class="rs-attr">Reseñas publicadas en Google</p></div>';
+      }
+      var head = l.length ? '<p class="rs-avg">' + stars(Math.round(d.promedio)) + ' <strong>' + esc(d.promedio) + '</strong> de 5 · ' + l.length + ' recomendaci' + (l.length === 1 ? 'ón' : 'ones') + '</p>' : (g.activo ? '' : '<p class="rs-avg">Aún no hay recomendaciones. ¡Sé el primero!</p>');
       var cards = '<div class="rs-grid">' + l.map(function (x) {
         return '<article class="rs-card"><div class="rs-top"><span class="rs-av" aria-hidden="true">' + esc((x.nombre || '?').charAt(0)) + '</span><div><strong>' + esc(x.nombre) + '</strong><br><small>' + esc(x.fecha) + '</small></div></div>' + stars(x.estrellas) + '<p>' + esc(x.texto) + '</p></article>';
       }).join('') + '</div>';
       boxes.forEach(function (box) {
         var form = box.hasAttribute('data-preview') ? '<p class="rs-note">Aquí los clientes ven el botón para dejar su recomendación con Google.</p>' : formHtml(clientId);
-        box.innerHTML = head + cards + form;
+        box.innerHTML = gh + head + (l.length ? cards : '') + form;
       });
       if (clientId && !document.querySelector('[data-preview]')) initForm(clientId);
     });

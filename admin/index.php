@@ -21,6 +21,8 @@ $FIELDS = [
   'tiktok' => ['Enlace de TikTok (vacío = no se muestra)', 'url', 'Pie de página'],
   'pie_copy' => ['Línea final (©)', 'text', 'Pie de página'],
   'google_client_id' => ['ID de cliente de Google (termina en .apps.googleusercontent.com)', 'gid', 'Recomendaciones'],
+  'google_place_id' => ['ID de tu negocio en Google Maps (Place ID, empieza por ChIJ)', 'pid', 'Reseñas de Google'],
+  'google_places_key' => ['Llave de API de Google Places (no se muestra; déjala vacía para conservar la actual)', 'secret', 'Reseñas de Google'],
 ];
 
 $msg = ''; $err = '';
@@ -89,12 +91,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $new = $saved; $problems = [];
     foreach ($FIELDS as $k => [$label, $type, $g]) {
       $v = trim(strip_tags((string)($_POST[$k] ?? '')));
+      if ($type === 'secret') {
+        if ($v !== '') { if (!preg_match('~^[A-Za-z0-9_\-]{20,120}$~', $v)) { $problems[] = 'La llave de Google Places no tiene el formato correcto.'; continue; }
+          $g = readj(F_GOOGLE); $g['key'] = $v; writej(F_GOOGLE, $g); @unlink(F_GCACHE); }
+        continue;
+      }
+      if ($type === 'pid' && $v !== '' && !preg_match('~^[A-Za-z0-9_\-]{10,300}$~', $v)) { $problems[] = 'El Place ID no tiene el formato correcto.'; continue; }
+      if ($type === 'pid' && $v !== ($saved[$k] ?? '')) @unlink(F_GCACHE);
       $v = mb_substr($v, 0, $type === 'textarea' ? 400 : 200);
       if ($type === 'tel') { $v = preg_replace('/\D/', '', $v); if ($v !== '' && (strlen($v) < 10 || strlen($v) > 12)) { $problems[] = 'El WhatsApp debe tener 10 dígitos.'; continue; } }
       if ($type === 'email' && $v !== '' && !filter_var($v, FILTER_VALIDATE_EMAIL)) { $problems[] = 'El correo no es válido.'; continue; }
       if ($type === 'url' && $v !== '' && !preg_match('~^https://[^\s"<>]+$~i', $v)) { $problems[] = "$label: debe empezar por https://"; continue; }
       if ($type === 'gid' && $v !== '' && !preg_match('~^[0-9a-z\-]+\.apps\.googleusercontent\.com$~i', $v)) { $problems[] = 'El ID de cliente de Google no tiene el formato correcto.'; continue; }
-      if ($v === '' && !in_array($type, ['url', 'gid'], true)) { unset($new[$k]); continue; }
+      if ($v === '' && !in_array($type, ['url', 'gid', 'pid'], true)) { unset($new[$k]); continue; }
       $new[$k] = $v;
     }
     $p = (string)($_POST['nueva'] ?? '');
@@ -139,6 +148,7 @@ $cur = null;
 foreach ($FIELDS as $k => [$label, $type, $g]) {
   if ($g !== $cur) { if ($cur !== null) $out .= '</fieldset>'; $out .= '<fieldset><legend>' . h($g) . '</legend>'; $cur = $g; }
   $id = 'f_' . $k;
+  if ($type === 'secret') { $tiene = !empty(readj(F_GOOGLE)['key']); $out .= '<label for="' . $id . '">' . h($label) . '</label><input id="' . $id . '" type="password" autocomplete="off" name="' . h($k) . '" value="" placeholder="' . ($tiene ? 'Llave guardada ✓' : 'Pega aquí la llave') . '">'; continue; }
   if ($type === 'textarea') $out .= '<label for="' . $id . '">' . h($label) . '</label><textarea id="' . $id . '" name="' . h($k) . '" rows="3">' . h($val($k)) . '</textarea>';
   else $out .= '<label for="' . $id . '">' . h($label) . '</label><input id="' . $id . '" type="' . (['tel' => 'tel', 'email' => 'email', 'url' => 'url'][$type] ?? 'text') . '" name="' . h($k) . '" value="' . h($val($k)) . '">';
   if ($type === 'gid') $out .= '<p class="hint">Se crea gratis en Google Cloud. Si no lo tienes, pídele a Claude los pasos.</p>';
