@@ -42,6 +42,8 @@ if ($yo) { // completa los datos guardados de la cuenta con lo que escribió al 
     foreach (['nombre', 'documento', 'telefono', 'ciudad', 'direccion'] as $k) if (empty($dd[$k]) && $cli[$k] !== '') $dd[$k] = $cli[$k];
     $db['cuentas'][$yo['id']]['datos'] = $dd; writej(F_CLIENTES, $db);
 }
+$cid = preg_replace('/[^a-z0-9]/', '', (string)($in['carrito'] ?? ''));
+if ($cid !== '') { $cf = DATOS . '/carritos.json'; $cdb = readj($cf); if (isset($cdb[$cid])) { $cdb[$cid]['pedido'] = $ref; $cdb[$cid]['t'] = date('c'); writej($cf, $cdb); } }
 $MET = ['wompi' => 'Wompi', 'mercadopago' => 'Mercado Pago', 'nequi' => 'Nequi', 'breb' => 'Bre-B', 'whatsapp' => 'WhatsApp'];
 avisar("Nuevo pedido $ref · $" . number_format($total / 100, 0, ',', '.'),
     "Pedido $ref (" . ($MET[$m] ?? $m) . ")\n\n" . implode("\n", array_map(fn($i) => $i['cant'] . ' x ' . $i['titulo'], $items))

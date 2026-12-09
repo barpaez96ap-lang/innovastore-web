@@ -66,6 +66,7 @@ function http_json(string $url, array $headers = [], ?string $body = null): arra
     $raw = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
     return [$code, json_decode((string)$raw, true)];
 }
+function rid(array $r): string { return substr(hash('sha256', ($r['nombre'] ?? '') . '|' . ($r['texto'] ?? '')), 0, 16); }
 function pagos_cfg(): array { return readj(F_PAGOS) + ['wompi_pub' => '', 'wompi_int' => '', 'mp_token' => '', 'nequi' => '3006838220', 'breb_llave' => '', 'breb_qr' => '', 'breb_nombre' => '']; }
 define('F_CORREO', DATOS . '/correo.json');
 function correo_cfg(): array { return readj(F_CORREO) + ['host' => 'smtp.gmail.com', 'puerto' => 465, 'usuario' => '', 'clave' => '', 'destino' => '']; }

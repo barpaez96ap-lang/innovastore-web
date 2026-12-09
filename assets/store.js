@@ -2,7 +2,9 @@
 var API='https://api-ecommerce.hostinger.com/v2', CH='scha_01M93JF3NJQ4BVE4KZ55FZRFFR';
 var KEY='innova_cart';
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return []}}
-function save(c){try{localStorage.setItem(KEY,JSON.stringify(c))}catch(e){}; badge()}
+function save(c){try{localStorage.setItem(KEY,JSON.stringify(c))}catch(e){}; badge();seguir(c)}
+var SEG=null;function cid(){try{var k=localStorage.getItem('innova_cid');if(!k){k=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('innova_cid',k)}return k}catch(e){return ''}}
+function seguir(c){clearTimeout(SEG);SEG=setTimeout(function(){var id=cid();if(!id)return;try{fetch('/api/carrito.php',{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,credentials:'same-origin',body:JSON.stringify({id:id,items:c})})}catch(e){}},1500)}
 function badge(){var n=load().reduce(function(a,i){return a+i.q},0);document.querySelectorAll('[data-cart-count]').forEach(function(e){e.textContent=n;if(e.classList.contains('badge'))e.hidden=!n})}
 function eff(v){var p=(v&&v.prices&&v.prices[0])||{};return p.sale_amount||p.amount||0}
 function fmt(a){return '$'+Math.round(a/100).toLocaleString('es-CO')}
@@ -53,7 +55,7 @@ function chkHtml(m){var M=m.metodos||{};var b='';
 function waNum(){var a=document.querySelector('[data-wa]');var m=a&&a.href.match(/wa\.me\/(\d+)/);return m?m[1]:'573115937468'}
 function pedir(met,btn){var f=document.getElementById('chk');var msg=document.getElementById('paymsg');var cli={};new FormData(f).forEach(function(v,k){cli[k]=String(v)});
  if(!f.reportValidity())return;document.querySelectorAll('[data-metodo]').forEach(function(x){x.disabled=true});msg.textContent='Procesando tu pedido…';
- fetch('/api/pedido.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({metodo:met,cliente:cli,items:load()})}).then(function(r){return r.json()}).then(function(j){
+ fetch('/api/pedido.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({metodo:met,cliente:cli,items:load(),carrito:cid()})}).then(function(r){return r.json()}).then(function(j){
   if(!j.ok)throw new Error(j.error||'');
   if(j.url){msg.textContent='Te llevamos al pago seguro…';location.href=j.url;return}
   var t='Hola, hice el pedido '+j.ref+' en la página.\n'+j.items.map(function(i){return '• '+i.cant+' × '+i.titulo}).join('\n')+'\nTotal: '+fmt(j.total)+' + envío\nEntrega: '+cli.direccion+', '+cli.ciudad;

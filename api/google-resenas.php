@@ -10,7 +10,9 @@ $key = (string)(readj(F_GOOGLE)['key'] ?? '');
 if ($pid === '' || $key === '') json_out(['activo' => false]);
 
 $c = readj(F_GCACHE);
-if (($c['pid'] ?? '') === $pid && ($c['t'] ?? 0) > time() - 43200 && isset($c['data'])) json_out($c['data']);
+$ocultas = readj(F_GOOGLE)['ocultas'] ?? [];
+$filtrar = function (array $d) use ($ocultas) { $d['lista'] = array_values(array_filter($d['lista'] ?? [], fn($r) => !in_array(rid($r), $ocultas, true))); return $d; };
+if (($c['pid'] ?? '') === $pid && ($c['t'] ?? 0) > time() - 43200 && isset($c['data'])) json_out($filtrar($c['data']));
 
 $ch = curl_init('https://places.googleapis.com/v1/places/' . rawurlencode($pid) . '?languageCode=es&regionCode=CO');
 curl_setopt_array($ch, [
@@ -27,7 +29,7 @@ curl_close($ch);
 $j = json_decode((string)$raw, true);
 
 if ($code !== 200 || !is_array($j)) {
-    if (isset($c['data'])) json_out($c['data']); // si Google falla, se muestra lo último que funcionó
+    if (isset($c['data'])) json_out($filtrar($c['data'])); // si Google falla, se muestra lo último que funcionó
     json_out(['activo' => false]);
 }
 
@@ -54,4 +56,4 @@ $data = [
     'lista' => $revs,
 ];
 writej(F_GCACHE, ['pid' => $pid, 't' => time(), 'data' => $data]);
-json_out($data);
+json_out($filtrar($data));

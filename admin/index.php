@@ -113,6 +113,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       } else $err = 'No se pudo guardar.';
     }
   }
+  elseif (isset($_POST['google_vis'])) {
+    $g = readj(F_GOOGLE); $todas = array_map('rid', readj(F_GCACHE)['data']['lista'] ?? []); $ver = (array)($_POST['ver'] ?? []);
+    $g['ocultas'] = array_values(array_unique(array_merge(array_diff($g['ocultas'] ?? [], $todas), array_diff($todas, $ver))));
+    $msg = writej(F_GOOGLE, $g) ? 'Reseñas de Google actualizadas.' : 'No se pudo guardar.';
+  }
   elseif (isset($_POST['pagos'])) {
     $p = readj(F_PAGOS); $probs = [];
     $pub = trim((string)($_POST['wompi_pub'] ?? '')); $int = trim((string)($_POST['wompi_int'] ?? '')); $mp = trim((string)($_POST['mp_token'] ?? ''));
@@ -182,7 +187,24 @@ $out .= '<div class="hero"><div><h2>Editor visual del inicio</h2><p>Cambia texto
 $nPed = count(array_filter(readj(F_PEDIDOS), fn($o) => $o['estado'] === 'pendiente'));
 $nVen = count(array_filter(readj(F_SELLERS)['cuentas'] ?? [], fn($v) => $v['estado'] === 'pendiente'));
 $nRes = count(array_filter($res['lista'] ?? [], fn($r) => ($r['estado'] ?? '') === 'pendiente'));
-$out .= '<nav class="qnav"><a href="#s-pedidos">Pedidos' . ($nPed ? ' <b>' . $nPed . '</b>' : '') . '</a><a href="#s-vendedores">Vendedores por aprobar' . ($nVen ? ' <b>' . $nVen . '</b>' : '') . '</a><a href="#s-cumple">Cumpleaños</a><a href="#s-correo">Avisos por correo</a><a href="#s-pagos">Medios de pago</a><a href="#s-resenas">Recomendaciones' . ($nRes ? ' <b>' . $nRes . '</b>' : '') . '</a><a href="#s-pie">Contacto y pie</a></nav>';
+$out .= '<nav class="qnav"><a href="#s-pedidos">Pedidos' . ($nPed ? ' <b>' . $nPed . '</b>' : '') . '</a><a href="#s-carritos">Carritos abandonados</a><a href="#s-vendedores">Vendedores por aprobar' . ($nVen ? ' <b>' . $nVen . '</b>' : '') . '</a><a href="#s-cumple">Cumpleaños</a><a href="#s-correo">Avisos por correo</a><a href="#s-pagos">Medios de pago</a><a href="#s-google">Reseñas de Google</a><a href="#s-resenas">Recomendaciones' . ($nRes ? ' <b>' . $nRes . '</b>' : '') . '</a><a href="#s-pie">Contacto y pie</a></nav>';
+// Carritos abandonados (más de 1 hora sin comprar)
+$cars = readj(DATOS . '/carritos.json'); $prec = readj(DATOS . '/precios_cache.json');
+if (($prec['t'] ?? 0) < time() - 3600) { [$pc0, $pj] = http_json(TIENDA_API); if ($pc0 === 200 && !empty($pj['data'])) { $m = []; foreach ($pj['data'] as $pp) foreach (($pp['variants'] ?? []) as $vv) { $pr = $vv['prices'][0] ?? []; $m[$vv['id']] = ['t' => (string)$pp['title'], 'p' => (int)(!empty($pr['sale_amount']) ? $pr['sale_amount'] : ($pr['amount'] ?? 0))]; } $prec = ['t' => time(), 'm' => $m]; writej(DATOS . '/precios_cache.json', $prec); } }
+$aband = []; $conv = 0; $hace30 = time() - 30 * 86400;
+foreach ($cars as $cid0 => $c) { $t = strtotime($c['t']); if ($t < $hace30) continue; if (!empty($c['pedido'])) { $conv++; continue; } if ($t > time() - 3600) continue;
+  $vl = 0; $its = []; foreach ($c['items'] as $it) { $x = $prec['m'][$it['v']] ?? null; if ($x) { $vl += $x['p'] * $it['q']; $its[] = $it['q'] . '× ' . $x['t']; } }
+  if ($its) $aband[] = ['t' => $t, 'val' => $vl, 'its' => $its, 'cuenta' => $c['cuenta'] ?? '']; }
+usort($aband, fn($a, $b) => $b['t'] <=> $a['t']);
+$valT = array_sum(array_column($aband, 'val')); $tasa = ($conv + count($aband)) ? round($conv * 100 / ($conv + count($aband))) : 0;
+$cls = readj(F_CLIENTES)['cuentas'] ?? [];
+$out .= '<fieldset id="s-carritos"><legend>Carritos abandonados · últimos 30 días</legend><div class="kpis"><div><b>' . count($aband) . '</b><span>carritos sin comprar</span></div><div><b>$' . number_format($valT / 100, 0, ',', '.') . '</b><span>en productos que no se vendieron</span></div><div><b>' . $tasa . '%</b><span>de los carritos terminaron en pedido</span></div></div>'
+  . '<p class="hint">Cuenta los carritos con productos que llevan más de 1 hora sin convertirse en pedido. Solo vemos quién es la persona si había iniciado sesión.</p>';
+foreach (array_slice($aband, 0, 25) as $c) { $cl = $cls[$c['cuenta']] ?? null; $d = $cl['datos'] ?? []; $tel = preg_replace('/\D/', '', $d['telefono'] ?? '');
+  $wa = $tel ? 'https://wa.me/57' . substr($tel, -10) . '?text=' . rawurlencode('Hola ' . explode(' ', $d['nombre'] ?? '')[0] . ', vimos que dejaste productos en tu carrito de Innova Store. ¿Te ayudamos a terminar tu compra?') : '';
+  $out .= '<div class="rs"><div><strong>$' . number_format($c['val'] / 100, 0, ',', '.') . '</strong> · ' . h(date('d/m H:i', $c['t'])) . '<p>' . h(implode(', ', $c['its'])) . '</p><p class="hint">' . ($cl ? h($d['nombre'] ?? '') . ' · ' . h($cl['correo']) . ($tel ? ' · ' . h($d['telefono']) : '') : 'Visitante sin cuenta') . '</p></div>' . ($wa ? '<a class="btn b-hogar" href="' . h($wa) . '" target="_blank" rel="noopener">Escribirle</a>' : '') . '</div>'; }
+$out .= '</fieldset>';
+
 // Pedidos
 $peds = array_values(readj(F_PEDIDOS)); usort($peds, fn($a, $b) => strcmp($b['creado'], $a['creado']));
 $out .= '<fieldset id="s-pedidos"><legend>Pedidos' . ($peds ? ' · ' . count($peds) : '') . '</legend>';
@@ -263,6 +285,15 @@ $out .= '<fieldset id="s-pagos"><legend>Medios de pago</legend><form method="pos
   . '<label for="bq">Bre-B · Imagen del código QR (JPG o PNG)</label>' . ($pc['breb_qr'] ? '<img src="' . h($pc['breb_qr']) . '" alt="QR actual" style="width:140px;display:block;margin:6px 0;border:1px solid #EEE;border-radius:8px"><label><input type="checkbox" name="quitar_qr" value="1"> Quitar el QR</label>' : '') . '<input id="bq" type="file" name="breb_qr" accept="image/jpeg,image/png,image/webp">'
   . '<button class="btn b-hogar">Guardar medios de pago</button></form></fieldset>';
 
+// Reseñas de Google: elegir cuáles se muestran
+$gd = readj(F_GCACHE)['data'] ?? []; $oc = readj(F_GOOGLE)['ocultas'] ?? [];
+$out .= '<fieldset id="s-google"><legend>Reseñas de Google</legend>';
+if (!$gd) $out .= '<p class="hint">Aún no hay reseñas cargadas. Pega abajo el Place ID y la llave de Google Places (grupo "Reseñas de Google"), guarda y abre la página de inicio una vez.</p>';
+else { $out .= '<p class="hint">' . h($gd['promedio']) . ' ★ · ' . h($gd['total']) . ' reseñas en Google. Google solo entrega las 5 más relevantes; marca las que quieres mostrar en la página. La calificación y el total siempre se muestran tal como están en Google.</p><form method="post"><input type="hidden" name="csrf" value="' . $tok . '"><input type="hidden" name="google_vis" value="1">';
+  foreach ($gd['lista'] ?? [] as $r) { $k = rid($r); $out .= '<label class="gr"><input type="checkbox" name="ver[]" value="' . h($k) . '"' . (in_array($k, $oc, true) ? '' : ' checked') . '> <span><strong>' . h($r['nombre']) . '</strong> · ' . str_repeat('★', (int)$r['estrellas']) . ' · ' . h($r['fecha']) . '<br>' . h(mb_strimwidth($r['texto'], 0, 220, '…')) . '</span></label>'; }
+  $out .= '<button class="btn b-hogar">Guardar selección</button></form>'; }
+$out .= '</fieldset>';
+
 // Recomendaciones
 $lista = $res['lista'] ?? [];
 usort($lista, fn($a, $b) => strcmp($b['creada'] ?? '', $a['creada'] ?? ''));
@@ -306,7 +337,7 @@ function page(string $title, string $body, bool $logged = false): void {
     . '.adm h1{font-size:28px;margin:8px 0 16px}fieldset{border:1px solid #E4E2DC;border-radius:14px;padding:16px 20px 20px;margin:0 0 20px}legend{font-weight:800;padding:0 8px;color:#0E713B}'
     . '.adm label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}.adm input[type=text],.adm input[type=tel],.adm input[type=email],.adm input[type=url],.adm input[type=password],.adm textarea{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #CFCCC4;border-radius:10px;font:inherit;font-size:15px}'
     . '.ok{background:#EAF4EE;color:#0A5A2E;padding:12px 16px;border-radius:10px;font-weight:600}.err{background:#FBEBED;color:#9B1628;padding:12px 16px;border-radius:10px;font-weight:600}'
-    . '.hint{color:#4A4F55;font-size:14px}.qnav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}.qnav a{background:#F3F4F4;border-radius:99px;padding:8px 14px;font-weight:600;font-size:14px;color:#1B1D1F;text-decoration:none}.qnav a:hover{background:#EAF4EE}.qnav b{background:#C8102E;color:#fff;border-radius:99px;padding:1px 7px;margin-left:4px;font-size:12px}fieldset{scroll-margin-top:16px}.bar{position:sticky;bottom:0;background:#fff;padding:14px 0;border-top:1px solid #E4E2DC}.adm form .btn{margin-top:12px}'
+    . '.hint{color:#4A4F55;font-size:14px}.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:6px 0 4px}.kpis div{background:#F3F4F4;border-radius:12px;padding:12px 14px}.kpis b{display:block;font-size:22px}.kpis span{font-size:13px;color:#4A4F55}.gr{display:flex!important;gap:10px;font-weight:400!important;border-top:1px solid #EEE;padding:10px 0;margin:0!important}.gr input{margin-top:4px}.qnav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}.qnav a{background:#F3F4F4;border-radius:99px;padding:8px 14px;font-weight:600;font-size:14px;color:#1B1D1F;text-decoration:none}.qnav a:hover{background:#EAF4EE}.qnav b{background:#C8102E;color:#fff;border-radius:99px;padding:1px 7px;margin-left:4px;font-size:12px}fieldset{scroll-margin-top:16px}.bar{position:sticky;bottom:0;background:#fff;padding:14px 0;border-top:1px solid #E4E2DC}.adm form .btn{margin-top:12px}'
     . '.hero{display:flex;gap:20px;align-items:center;justify-content:space-between;background:#EAF4EE;border-radius:16px;padding:20px 24px;margin:0 0 20px}.hero h2{margin:0 0 4px;font-size:20px}.hero p{margin:0;color:#33403A}'
     . '.rs{display:flex;gap:16px;justify-content:space-between;border-top:1px solid #EEE;padding:14px 0}.rs p{margin:6px 0 0}.rs-acc{display:flex;gap:8px;align-items:flex-start}.rs-acc .btn{margin:0;height:38px;padding:0 14px;font-size:14px}'
     . '.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:#EEE}.t-pendiente{background:#FFF3D6;color:#7A5200}.t-aprobada,.t-pagado,.t-entregado{background:#EAF4EE;color:#0A5A2E}.t-enviado{background:#E8F1FA;color:#13609F}.t-anulado,.t-rechazado,.t-suspendido{background:#FBEBED;color:#9B1628}.t-aprobado{background:#EAF4EE;color:#0A5A2E}'
