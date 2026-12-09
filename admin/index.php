@@ -91,6 +91,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($int !== '') { if (preg_match('~^(prod|test)_integrity_[A-Za-z0-9]{10,80}$~', $int)) $p['wompi_int'] = $int; else $probs[] = 'El secreto de integridad de Wompi debe empezar por prod_integrity_ o test_integrity_.'; }
     if ($mp !== '') { if (preg_match('~^(APP_USR|TEST)-[A-Za-z0-9\-]{20,120}$~', $mp)) $p['mp_token'] = $mp; else $probs[] = 'El Access Token de Mercado Pago debe empezar por APP_USR- o TEST-.'; }
     if ($neq === '' || strlen($neq) === 10) $p['nequi'] = $neq; else $probs[] = 'El Nequi debe tener 10 dígitos.';
+    $p['breb_llave'] = mb_substr(trim(strip_tags((string)($_POST['breb_llave'] ?? ''))), 0, 80);
+    $p['breb_nombre'] = mb_substr(trim(strip_tags((string)($_POST['breb_nombre'] ?? ''))), 0, 80);
+    if (!empty($_FILES['breb_qr']['name'])) { [$u, $e] = guardar_imagen($_FILES['breb_qr']); if ($u) $p['breb_qr'] = $u; else $probs[] = 'QR de Bre-B: ' . $e; }
+    if (!empty($_POST['quitar_qr'])) $p['breb_qr'] = '';
     foreach (['quitar_wompi' => ['wompi_pub', 'wompi_int'], 'quitar_mp' => ['mp_token']] as $q => $ks) if (!empty($_POST[$q])) foreach ($ks as $k) $p[$k] = '';
     $msg = writej(F_PAGOS, $p) ? 'Medios de pago guardados.' : 'No se pudo guardar.';
     if ($probs) $err = implode(' ', $probs);
@@ -148,7 +152,7 @@ $out .= '<div class="hero"><div><h2>Editor visual del inicio</h2><p>Cambia texto
 $peds = array_values(readj(F_PEDIDOS)); usort($peds, fn($a, $b) => strcmp($b['creado'], $a['creado']));
 $out .= '<fieldset><legend>Pedidos' . ($peds ? ' · ' . count($peds) : '') . '</legend>';
 if (!$peds) $out .= '<p class="hint">Todavía no hay pedidos.</p>';
-$MET = ['wompi' => 'Wompi', 'mercadopago' => 'Mercado Pago', 'nequi' => 'Nequi', 'whatsapp' => 'WhatsApp'];
+$MET = ['wompi' => 'Wompi', 'mercadopago' => 'Mercado Pago', 'nequi' => 'Nequi', 'breb' => 'Bre-B', 'whatsapp' => 'WhatsApp'];
 foreach (array_slice($peds, 0, 60) as $o) {
   $c = $o['cliente']; $its = implode(', ', array_map(fn($i) => $i['cant'] . '× ' . $i['titulo'], $o['items']));
   $sel = ''; foreach (['pendiente', 'pagado', 'enviado', 'entregado', 'anulado'] as $e) $sel .= '<option' . ($e === $o['estado'] ? ' selected' : '') . '>' . $e . '</option>';
@@ -156,6 +160,18 @@ foreach (array_slice($peds, 0, 60) as $o) {
     . '<p>' . h($its) . '</p><p class="hint">' . h($c['nombre']) . ' · ' . h($c['telefono']) . ' · ' . h($c['correo']) . ($c['documento'] ? ' · CC ' . h($c['documento']) : '') . '<br>' . h($c['direccion']) . ', ' . h($c['ciudad']) . ($c['notas'] ? '<br>Nota: ' . h($c['notas']) : '') . '<br>' . h(date('d/m/Y H:i', strtotime($o['creado']))) . '</p></div>'
     . '<form method="post" class="rs-acc"><input type="hidden" name="csrf" value="' . $tok . '"><input type="hidden" name="pedido" value="' . h($o['ref']) . '"><select name="estado">' . $sel . '</select><input type="text" name="guia" value="' . h($o['guia'] ?? '') . '" placeholder="Guía de envío" style="width:150px"><button class="btn b-hogar">Guardar</button></form></div>';
 }
+$out .= '</fieldset>';
+
+// Cumpleaños del mes
+$MESES = ['', 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+$cumple = [];
+foreach (readj(F_CLIENTES)['cuentas'] ?? [] as $c) { $n = $c['datos']['nacimiento'] ?? ''; if ($n && (int)substr($n, 5, 2) === (int)date('n')) $cumple[] = $c; }
+usort($cumple, fn($a, $b) => strcmp(substr($a['datos']['nacimiento'], 8), substr($b['datos']['nacimiento'], 8)));
+$out .= '<fieldset><legend>Cumpleaños de ' . $MESES[(int)date('n')] . ($cumple ? ' · ' . count($cumple) : '') . '</legend>';
+$out .= $cumple ? '' : '<p class="hint">Ningún cliente registrado cumple años este mes.</p>';
+foreach ($cumple as $c) { $d = $c['datos']; $dia = (int)substr($d['nacimiento'], 8, 2); $hoy = $dia === (int)date('j');
+  $tel = preg_replace('/\D/', '', $d['telefono'] ?? ''); $wa = $tel ? 'https://wa.me/57' . substr($tel, -10) . '?text=' . rawurlencode('¡Feliz cumpleaños, ' . explode(' ', $d['nombre'] ?? '')[0] . '! En Innova Store te regalamos un descuento especial este mes 🎉') : '';
+  $out .= '<div class="rs"><div><strong>' . h($d['nombre'] ?? '') . '</strong> · ' . $dia . ' de ' . $MESES[(int)date('n')] . ($hoy ? ' <span class="tag t-aprobada">¡hoy!</span>' : '') . '<p class="hint">' . h($c['correo']) . ($tel ? ' · ' . h($d['telefono']) : '') . '</p></div>' . ($wa ? '<a class="btn b-hogar" href="' . h($wa) . '" target="_blank" rel="noopener">Saludar por WhatsApp</a>' : '') . '</div>'; }
 $out .= '</fieldset>';
 
 // Solicitudes de vendedores
@@ -171,7 +187,7 @@ $out .= '</fieldset>';
 
 // Medios de pago
 $pc = pagos_cfg();
-$out .= '<fieldset><legend>Medios de pago</legend><form method="post"><input type="hidden" name="csrf" value="' . $tok . '"><input type="hidden" name="pagos" value="1">'
+$out .= '<fieldset><legend>Medios de pago</legend><form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf" value="' . $tok . '"><input type="hidden" name="pagos" value="1">'
   . '<p class="hint">Las llaves se guardan en el servidor y no se muestran. Déjalas vacías para conservar las actuales.</p>'
   . '<label for="wp">Wompi · Llave pública ' . ($pc['wompi_pub'] ? '<span class="tag t-aprobada">activa</span>' : '') . '</label><input id="wp" type="text" name="wompi_pub" autocomplete="off" placeholder="pub_prod_…">'
   . '<label for="wi">Wompi · Secreto de integridad</label><input id="wi" type="password" name="wompi_int" autocomplete="off" placeholder="' . ($pc['wompi_int'] ? 'Guardado ✓' : 'prod_integrity_…') . '">'
@@ -179,6 +195,9 @@ $out .= '<fieldset><legend>Medios de pago</legend><form method="post"><input typ
   . '<label for="mp">Mercado Pago · Access Token ' . ($pc['mp_token'] ? '<span class="tag t-aprobada">activo</span>' : '') . '</label><input id="mp" type="password" name="mp_token" autocomplete="off" placeholder="' . ($pc['mp_token'] ? 'Guardado ✓' : 'APP_USR-…') . '">'
   . ($pc['mp_token'] ? '<label><input type="checkbox" name="quitar_mp" value="1"> Desactivar Mercado Pago</label>' : '')
   . '<label for="nq">Nequi para pago directo (10 dígitos, vacío = no se ofrece)</label><input id="nq" type="tel" name="nequi" value="' . h($pc['nequi']) . '">'
+  . '<label for="bl">Bre-B · Llave (celular, correo, documento o alfanumérica; vacío = no se ofrece)</label><input id="bl" type="text" name="breb_llave" value="' . h($pc['breb_llave']) . '">'
+  . '<label for="bn">Bre-B · Nombre que verá el cliente al pagar</label><input id="bn" type="text" name="breb_nombre" value="' . h($pc['breb_nombre']) . '" placeholder="Ej: Grupo Innova BP SAS">'
+  . '<label for="bq">Bre-B · Imagen del código QR (JPG o PNG)</label>' . ($pc['breb_qr'] ? '<img src="' . h($pc['breb_qr']) . '" alt="QR actual" style="width:140px;display:block;margin:6px 0;border:1px solid #EEE;border-radius:8px"><label><input type="checkbox" name="quitar_qr" value="1"> Quitar el QR</label>' : '') . '<input id="bq" type="file" name="breb_qr" accept="image/jpeg,image/png,image/webp">'
   . '<button class="btn b-hogar">Guardar medios de pago</button></form></fieldset>';
 
 // Recomendaciones

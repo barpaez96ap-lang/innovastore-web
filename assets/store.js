@@ -45,6 +45,7 @@ var PAG=null;function pagos(){if(!PAG)PAG=fetch('/api/pagos.php',{cache:'no-stor
 function chkHtml(m){var M=m.metodos||{};var b='';
  if(M.wompi)b+='<button type="button" class="pm" data-metodo="wompi"><strong>Tarjeta, PSE o Nequi</strong><small>Pago seguro con Wompi (Bancolombia)</small></button>';
  if(M.mercadopago)b+='<button type="button" class="pm" data-metodo="mercadopago"><strong>Mercado Pago</strong><small>Tarjetas, PSE y saldo Mercado Pago</small></button>';
+ if(M.breb)b+='<button type="button" class="pm" data-metodo="breb"><strong>Bre-B (código QR)</strong><small>Paga desde la app de tu banco escaneando el QR</small></button>';
  if(M.nequi)b+='<button type="button" class="pm" data-metodo="nequi"><strong>Nequi directo</strong><small>Transfieres a nuestro Nequi y nos envías el comprobante</small></button>';
  b+='<button type="button" class="pm" data-metodo="whatsapp"><strong>Pedir por WhatsApp</strong><small>Te contactamos para coordinar el pago y el envío</small></button>';
  var fl=function(n,l,t,a){return '<label>'+l+'<input name="'+n+'" type="'+(t||'text')+'" '+(a||'')+'></label>'};
@@ -56,9 +57,9 @@ function pedir(met,btn){var f=document.getElementById('chk');var msg=document.ge
   if(!j.ok)throw new Error(j.error||'');
   if(j.url){msg.textContent='Te llevamos al pago seguro…';location.href=j.url;return}
   var t='Hola, hice el pedido '+j.ref+' en la página.\n'+j.items.map(function(i){return '• '+i.cant+' × '+i.titulo}).join('\n')+'\nTotal: '+fmt(j.total)+' + envío\nEntrega: '+cli.direccion+', '+cli.ciudad;
-  if(met==='nequi')t+='\nVoy a pagar por Nequi, te envío el comprobante.';
+  if(met==='nequi')t+='\nVoy a pagar por Nequi, te envío el comprobante.';if(met==='breb')t+='\nVoy a pagar por Bre-B, te envío el comprobante.';
   var wa='https://wa.me/'+waNum()+'?text='+encodeURIComponent(t);save([]);badge();
-  document.getElementById('cart').innerHTML='<div class="empty ok-ped"><h2>¡Pedido '+esc(j.ref)+' recibido!</h2>'+(met==='nequi'?'<p>Transfiere <strong>'+fmt(j.total)+'</strong> al Nequi <strong>'+esc(String(j.nequi).replace(/(\d{3})(\d{3})(\d{4})/,'$1 $2 $3'))+'</strong> y envíanos el comprobante por WhatsApp. El envío se cobra aparte según tu ciudad.</p>':'<p>Envíanos el pedido por WhatsApp para confirmar el pago y el envío.</p>')+'<p><a class="btn b-hogar" href="'+wa+'" target="_blank" rel="noopener">Enviar por WhatsApp</a></p></div>';
+  document.getElementById('cart').innerHTML='<div class="empty ok-ped"><h2>¡Pedido '+esc(j.ref)+' recibido!</h2>'+(met==='breb'?'<p>Abre la app de tu banco, entra a <strong>Bre-B</strong> y paga <strong>'+fmt(j.total)+'</strong>'+(j.breb.nombre?' a <strong>'+esc(j.breb.nombre)+'</strong>':'')+'.</p>'+(j.breb.qr?'<p><img class="qr-breb" src="'+esc(j.breb.qr)+'" alt="Código QR Bre-B de Innova Store"></p>':'')+(j.breb.llave?'<p>Llave Bre-B: <strong>'+esc(j.breb.llave)+'</strong></p>':'')+'<p>Luego envíanos el comprobante por WhatsApp. El envío se cobra aparte según tu ciudad.</p>':met==='nequi'?'<p>Transfiere <strong>'+fmt(j.total)+'</strong> al Nequi <strong>'+esc(String(j.nequi).replace(/(\d{3})(\d{3})(\d{4})/,'$1 $2 $3'))+'</strong> y envíanos el comprobante por WhatsApp. El envío se cobra aparte según tu ciudad.</p>':'<p>Envíanos el pedido por WhatsApp para confirmar el pago y el envío.</p>')+'<p><a class="btn b-hogar" href="'+wa+'" target="_blank" rel="noopener">Enviar por WhatsApp</a></p></div>';
  }).catch(function(er){msg.textContent=(er&&er.message)||'No pudimos crear el pedido. Escríbenos por WhatsApp.';document.querySelectorAll('[data-metodo]').forEach(function(x){x.disabled=false})})}
 function resultado(){var el=document.getElementById('resultado');if(!el)return;var q=new URLSearchParams(location.search);var ref=q.get('ref');if(!ref){el.innerHTML='<p>No encontramos el pedido.</p>';return}
  fetch('/api/estado.php?'+q.toString(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){

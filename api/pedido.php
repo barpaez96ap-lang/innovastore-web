@@ -37,6 +37,16 @@ $ped = readj(F_PEDIDOS);
 $yo = cliente_actual();
 $ped[$ref] = ['ref' => $ref, 'cuenta' => $yo['id'] ?? '', 'creado' => date('c'), 'metodo' => $m, 'estado' => 'pendiente', 'total' => $total, 'items' => $items, 'cliente' => $cli];
 if (!writej(F_PEDIDOS, $ped)) json_out(['ok' => false, 'error' => 'No pudimos guardar el pedido.'], 500);
+if ($yo) { // completa los datos guardados de la cuenta con lo que escribió al comprar
+    $db = readj(F_CLIENTES); $dd = $db['cuentas'][$yo['id']]['datos'] ?? [];
+    foreach (['nombre', 'documento', 'telefono', 'ciudad', 'direccion'] as $k) if (empty($dd[$k]) && $cli[$k] !== '') $dd[$k] = $cli[$k];
+    $db['cuentas'][$yo['id']]['datos'] = $dd; writej(F_CLIENTES, $db);
+}
+$MET = ['wompi' => 'Wompi', 'mercadopago' => 'Mercado Pago', 'nequi' => 'Nequi', 'breb' => 'Bre-B', 'whatsapp' => 'WhatsApp'];
+avisar("Nuevo pedido $ref · $" . number_format($total / 100, 0, ',', '.'),
+    "Pedido $ref (" . ($MET[$m] ?? $m) . ")\n\n" . implode("\n", array_map(fn($i) => $i['cant'] . ' x ' . $i['titulo'], $items))
+    . "\n\nTotal: $" . number_format($total / 100, 0, ',', '.') . " + envío\n\nCliente: {$cli['nombre']}\nCelular: {$cli['telefono']}\nCorreo: {$cli['correo']}\nEntrega: {$cli['direccion']}, {$cli['ciudad']}\n" . ($cli['notas'] ? "Notas: {$cli['notas']}\n" : '')
+    . "\nEl pago con Wompi o Mercado Pago se confirma en el panel. Ver todos los pedidos: https://" . ($_SERVER['HTTP_HOST'] ?? '') . "/admin/");
 
 $base = 'https://' . ($_SERVER['HTTP_HOST'] ?? '');
 $cfg = pagos_cfg();
@@ -63,4 +73,4 @@ if ($m === 'mercadopago') {
     json_out(['ok' => true, 'ref' => $ref, 'url' => $r['init_point']]);
 }
 // Nequi directo o WhatsApp: el pedido queda guardado y se confirma por WhatsApp
-json_out(['ok' => true, 'ref' => $ref, 'total' => $total, 'items' => array_map(fn($i) => ['titulo' => $i['titulo'], 'cant' => $i['cant']], $items), 'nequi' => $cfg['nequi']]);
+json_out(['ok' => true, 'ref' => $ref, 'total' => $total, 'items' => array_map(fn($i) => ['titulo' => $i['titulo'], 'cant' => $i['cant']], $items), 'nequi' => $cfg['nequi'], 'breb' => ['llave' => $cfg['breb_llave'], 'qr' => $cfg['breb_qr'], 'nombre' => $cfg['breb_nombre']]]);

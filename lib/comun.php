@@ -37,10 +37,14 @@ function http_json(string $url, array $headers = [], ?string $body = null): arra
     $raw = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
     return [$code, json_decode((string)$raw, true)];
 }
-function pagos_cfg(): array { return readj(F_PAGOS) + ['wompi_pub' => '', 'wompi_int' => '', 'mp_token' => '', 'nequi' => '3006838220']; }
+function pagos_cfg(): array { return readj(F_PAGOS) + ['wompi_pub' => '', 'wompi_int' => '', 'mp_token' => '', 'nequi' => '3006838220', 'breb_llave' => '', 'breb_qr' => '', 'breb_nombre' => '']; }
+function avisar(string $asunto, string $texto): void {
+    $to = (string)(readj(F_CONTENIDO)['correo'] ?? '') ?: 'info@innovastore.com.co';
+    @mail($to, '=?UTF-8?B?' . base64_encode($asunto) . '?=', $texto, "From: Innova Store <$to>\r\nContent-Type: text/plain; charset=UTF-8");
+}
 function metodos_activos(): array {
     $p = pagos_cfg();
-    return ['wompi' => $p['wompi_pub'] !== '' && $p['wompi_int'] !== '', 'mercadopago' => $p['mp_token'] !== '', 'nequi' => $p['nequi'] !== '', 'whatsapp' => true];
+    return ['wompi' => $p['wompi_pub'] !== '' && $p['wompi_int'] !== '', 'mercadopago' => $p['mp_token'] !== '', 'nequi' => $p['nequi'] !== '', 'breb' => $p['breb_llave'] !== '' || $p['breb_qr'] !== '', 'whatsapp' => true];
 }
 define('F_GCACHE', DATOS . '/google_cache.json');
 

@@ -17,4 +17,6 @@ $rec = array_filter($db, fn($v) => ($v['ip'] ?? '') === $ip && strtotime($v['cre
 if (count($rec) >= 3) json_out(['ok' => false, 'error' => 'Ya recibimos tu solicitud. Te contactaremos pronto.'], 429);
 $id = 'V' . date('ymd') . strtoupper(bin2hex(random_bytes(2)));
 $db[$id] = $d + ['id' => $id, 'estado' => 'nueva', 'creada' => date('c'), 'ip' => $ip];
-json_out(writej(F_VENDEDORES, $db) ? ['ok' => true, 'id' => $id] : ['ok' => false, 'error' => 'No pudimos guardar la solicitud.'], 200);
+$ok = writej(F_VENDEDORES, $db);
+if ($ok) avisar('Nueva solicitud de vendedor: ' . $d['empresa'], "Empresa: {$d['empresa']}\nContacto: {$d['contacto']}\nCelular: {$d['telefono']}\nCorreo: {$d['correo']}\nCiudad: {$d['ciudad']}\nProductos: {$d['productos']}\n\nRevísala en https://" . ($_SERVER['HTTP_HOST'] ?? '') . '/admin/');
+json_out($ok ? ['ok' => true, 'id' => $id] : ['ok' => false, 'error' => 'No pudimos guardar la solicitud.'], 200);

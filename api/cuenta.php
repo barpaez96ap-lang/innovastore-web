@@ -17,6 +17,10 @@ $CAMPOS = ['nombre' => 80, 'documento' => 20, 'telefono' => 20, 'ciudad' => 60, 
 $publico = fn($c) => ['correo' => $c['correo'], 'datos' => $c['datos'] ?? []];
 $correo = fn($v) => mb_strtolower(trim((string)$v));
 
+function fecha_ok($v): string {
+    $v = (string)$v; if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $v, $m)) return '';
+    return (checkdate((int)$m[2], (int)$m[3], (int)$m[1]) && (int)$m[1] >= 1920 && $v <= date('Y-m-d')) ? $v : '';
+}
 function limite(string $tipo): void {
     $db = readj(F_CLIENTES); $ip = hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? 'x') . $tipo);
     $l = array_values(array_filter($db['lim'][$ip] ?? [], fn($t) => $t > time() - 900));
@@ -38,7 +42,7 @@ if ($a === 'registro') {
     $db = readj(F_CLIENTES);
     foreach ($db['cuentas'] ?? [] as $c) if ($c['correo'] === $m) json_out(['ok' => false, 'error' => 'Ya existe una cuenta con ese correo. Entra o recupera tu contraseña.'], 409);
     $id = bin2hex(random_bytes(8));
-    $db['cuentas'][$id] = ['correo' => $m, 'hash' => password_hash($p, PASSWORD_DEFAULT), 'creada' => date('c'), 'acepto' => date('c'), 'datos' => ['nombre' => $n]];
+    $db['cuentas'][$id] = ['correo' => $m, 'hash' => password_hash($p, PASSWORD_DEFAULT), 'creada' => date('c'), 'acepto' => date('c'), 'datos' => ['nombre' => $n, 'nacimiento' => fecha_ok($in['nacimiento'] ?? '')]];
     if (!writej(F_CLIENTES, $db)) json_out(['ok' => false, 'error' => 'No pudimos crear la cuenta.'], 500);
     session_regenerate_id(true); $_SESSION['cid'] = $id;
     json_out(['ok' => true, 'cliente' => $publico($db['cuentas'][$id])]);
@@ -91,6 +95,7 @@ if (!$yo) json_out(['ok' => false, 'error' => 'Entra a tu cuenta.'], 401);
 if ($a === 'guardar') {
     $d = [];
     foreach ($CAMPOS as $k => $max) $d[$k] = mb_substr(trim(strip_tags((string)($in[$k] ?? ''))), 0, $max);
+    $d['nacimiento'] = fecha_ok($in['nacimiento'] ?? '');
     $db = readj(F_CLIENTES); $db['cuentas'][$yo['id']]['datos'] = $d;
     $np = (string)($in['clave_nueva'] ?? '');
     if ($np !== '') {
