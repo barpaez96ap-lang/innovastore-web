@@ -10,6 +10,21 @@ define('F_ADMIN', DATOS . '/admin.json');
 define('F_INTENTOS', DATOS . '/intentos.json');
 define('F_RESENAS', DATOS . '/resenas.json');
 define('F_GOOGLE', DATOS . '/google.json');
+define('F_PAGOS', DATOS . '/pagos.json');
+define('F_PEDIDOS', DATOS . '/pedidos.json');
+define('TIENDA_API', 'https://api-ecommerce.hostinger.com/v2/channels/scha_01M93JF3NJQ4BVE4KZ55FZRFFR/products?limit=200');
+function http_json(string $url, array $headers = [], ?string $body = null): array {
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 12, CURLOPT_HTTPHEADER => $headers]);
+    if ($body !== null) { curl_setopt($ch, CURLOPT_POST, true); curl_setopt($ch, CURLOPT_POSTFIELDS, $body); }
+    $raw = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+    return [$code, json_decode((string)$raw, true)];
+}
+function pagos_cfg(): array { return readj(F_PAGOS) + ['wompi_pub' => '', 'wompi_int' => '', 'mp_token' => '', 'nequi' => '3006838220']; }
+function metodos_activos(): array {
+    $p = pagos_cfg();
+    return ['wompi' => $p['wompi_pub'] !== '' && $p['wompi_int'] !== '', 'mercadopago' => $p['mp_token'] !== '', 'nequi' => $p['nequi'] !== '', 'whatsapp' => true];
+}
 define('F_GCACHE', DATOS . '/google_cache.json');
 
 function preparar_datos(): void {

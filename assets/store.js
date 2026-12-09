@@ -36,11 +36,36 @@ document.addEventListener('click',function(e){var t=e.target.closest('[data-img]
 function cart(){var el=document.getElementById('cart');if(!el)return;var c=load();if(!c.length){el.innerHTML='<div class="empty"><p>Tu carrito está vacío.</p><p><a class="btn b-hogar" href="/">Seguir comprando</a></p></div>';return}
  all().then(function(m){var byV={};Object.keys(m).forEach(function(k){(m[k].variants||[]).forEach(function(v){byV[v.id]={p:m[k],v:v}})});var tot=0;
  var rows=c.filter(function(i){return byV[i.v]}).map(function(i){var x=byV[i.v];var sub=eff(x.v)*i.q;tot+=sub;return '<tr><td><div class="cart-img" style="background-image:url(\''+img(x.p)+'\')"></div></td><td><a href="/producto/'+x.p.slug+'/">'+esc(x.p.title)+'</a></td><td><label class="sr" for="q'+i.v+'">Cantidad</label><input id="q'+i.v+'" type="number" min="1" value="'+i.q+'" data-qty="'+i.v+'" style="width:70px;height:40px;padding:0 8px;border:1px solid #CFCCC4;border-radius:8px;font:inherit"></td><td>'+fmt(sub)+'</td><td><button class="btn b-dark" style="height:40px" data-rm="'+i.v+'">Quitar</button></td></tr>'}).join('');
- el.innerHTML='<table class="cart"><thead><tr><th></th><th>Producto</th><th>Cantidad</th><th>Subtotal</th><th></th></tr></thead><tbody>'+rows+'</tbody></table><p class="total">Total: '+fmt(tot)+' <span style="font-size:14px;font-weight:600;color:#4A4F55">+ envío</span></p><button class="btn b-hogar" id="pay">Ir a pagar</button><p class="msg" id="paymsg" role="status"></p>'})}
+ el.innerHTML='<table class="cart"><thead><tr><th></th><th>Producto</th><th>Cantidad</th><th>Subtotal</th><th></th></tr></thead><tbody>'+rows+'</tbody></table><p class="total">Total: '+fmt(tot)+' <span style="font-size:14px;font-weight:600;color:#4A4F55">+ envío</span></p><button class="btn b-hogar" id="pay">Ir a pagar</button><div id="chkbox"></div>';pagos().then(function(m){var b=document.getElementById('chkbox');if(b)b.innerHTML=chkHtml(m)})})}
 document.addEventListener('change',function(e){var q=e.target.getAttribute&&e.target.getAttribute('data-qty');if(!q)return;var c=load();c.forEach(function(i){if(i.v===q)i.q=Math.max(1,parseInt(e.target.value)||1)});save(c);cart()});
 document.addEventListener('click',function(e){var r=e.target.closest('[data-rm]');if(r){save(load().filter(function(i){return i.v!==r.getAttribute('data-rm')}));cart();return}
- if(e.target.id==='pay'){var o=location.origin;e.target.disabled=true;document.getElementById('paymsg').textContent='Abriendo el pago…';
- fetch(API+'/channels/'+CH+'/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:load().map(function(i){return{variant_id:i.v,quantity:i.q}}),success_url:o+'/checkout/success/',cancel_url:o+'/checkout/cancel/',locale:'es-CO'})}).then(function(r){return r.json()}).then(function(j){if(j.url)location.href=j.url;else{document.getElementById('paymsg').textContent='No pudimos abrir el pago. Escríbenos por WhatsApp.';e.target.disabled=false}}).catch(function(){document.getElementById('paymsg').textContent='No pudimos abrir el pago. Escríbenos por WhatsApp.';e.target.disabled=false})}});
+ if(e.target.id==='pay'){var f=document.getElementById('chk');if(f){f.hidden=false;e.target.hidden=true;f.scrollIntoView({behavior:'smooth'});var n=f.querySelector('input');if(n)n.focus()}}
+ var mb=e.target.closest('[data-metodo]');if(mb){pedir(mb.getAttribute('data-metodo'),mb)}});
+var PAG=null;function pagos(){if(!PAG)PAG=fetch('/api/pagos.php',{cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return{metodos:{whatsapp:true}}});return PAG}
+function chkHtml(m){var M=m.metodos||{};var b='';
+ if(M.wompi)b+='<button type="button" class="pm" data-metodo="wompi"><strong>Tarjeta, PSE o Nequi</strong><small>Pago seguro con Wompi (Bancolombia)</small></button>';
+ if(M.mercadopago)b+='<button type="button" class="pm" data-metodo="mercadopago"><strong>Mercado Pago</strong><small>Tarjetas, PSE y saldo Mercado Pago</small></button>';
+ if(M.nequi)b+='<button type="button" class="pm" data-metodo="nequi"><strong>Nequi directo</strong><small>Transfieres a nuestro Nequi y nos envías el comprobante</small></button>';
+ b+='<button type="button" class="pm" data-metodo="whatsapp"><strong>Pedir por WhatsApp</strong><small>Te contactamos para coordinar el pago y el envío</small></button>';
+ var fl=function(n,l,t,a){return '<label>'+l+'<input name="'+n+'" type="'+(t||'text')+'" '+(a||'')+'></label>'};
+ return '<form id="chk" class="chk" hidden onsubmit="return false"><h2>Datos de entrega</h2><div class="chk-g">'+fl('nombre','Nombre completo','text','autocomplete="name" required')+fl('documento','Cédula o NIT (opcional)')+fl('telefono','Celular','tel','autocomplete="tel" required')+fl('correo','Correo','email','autocomplete="email" required')+fl('ciudad','Ciudad','text','autocomplete="address-level2" required')+fl('direccion','Dirección','text','autocomplete="street-address" required')+'</div><label>Notas (opcional)<input name="notas" placeholder="Barrio, apartamento, referencia"></label><p class="hint-env">El costo del envío se confirma por WhatsApp según tu ciudad.</p><label class="acepto"><input type="checkbox" name="acepto" required> Acepto los <a href="/legal/terminos-y-condiciones.pdf" target="_blank" rel="noopener">términos y condiciones</a> y autorizo el tratamiento de mis datos según la <a href="/legal/politica-proteccion-datos.pdf" target="_blank" rel="noopener">política de protección de datos</a>.</label><h2>¿Cómo quieres pagar?</h2><div class="pms">'+b+'</div><p class="msg" id="paymsg" role="status"></p></form>'}
+function waNum(){var a=document.querySelector('[data-wa]');var m=a&&a.href.match(/wa\.me\/(\d+)/);return m?m[1]:'573115937468'}
+function pedir(met,btn){var f=document.getElementById('chk');var msg=document.getElementById('paymsg');var cli={};new FormData(f).forEach(function(v,k){cli[k]=String(v)});
+ if(!f.reportValidity())return;document.querySelectorAll('[data-metodo]').forEach(function(x){x.disabled=true});msg.textContent='Procesando tu pedido…';
+ fetch('/api/pedido.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({metodo:met,cliente:cli,items:load()})}).then(function(r){return r.json()}).then(function(j){
+  if(!j.ok)throw new Error(j.error||'');
+  if(j.url){msg.textContent='Te llevamos al pago seguro…';location.href=j.url;return}
+  var t='Hola, hice el pedido '+j.ref+' en la página.\n'+j.items.map(function(i){return '• '+i.cant+' × '+i.titulo}).join('\n')+'\nTotal: '+fmt(j.total)+' + envío\nEntrega: '+cli.direccion+', '+cli.ciudad;
+  if(met==='nequi')t+='\nVoy a pagar por Nequi, te envío el comprobante.';
+  var wa='https://wa.me/'+waNum()+'?text='+encodeURIComponent(t);save([]);badge();
+  document.getElementById('cart').innerHTML='<div class="empty ok-ped"><h2>¡Pedido '+esc(j.ref)+' recibido!</h2>'+(met==='nequi'?'<p>Transfiere <strong>'+fmt(j.total)+'</strong> al Nequi <strong>'+esc(String(j.nequi).replace(/(\d{3})(\d{3})(\d{4})/,'$1 $2 $3'))+'</strong> y envíanos el comprobante por WhatsApp. El envío se cobra aparte según tu ciudad.</p>':'<p>Envíanos el pedido por WhatsApp para confirmar el pago y el envío.</p>')+'<p><a class="btn b-hogar" href="'+wa+'" target="_blank" rel="noopener">Enviar por WhatsApp</a></p></div>';
+ }).catch(function(er){msg.textContent=(er&&er.message)||'No pudimos crear el pedido. Escríbenos por WhatsApp.';document.querySelectorAll('[data-metodo]').forEach(function(x){x.disabled=false})})}
+function resultado(){var el=document.getElementById('resultado');if(!el)return;var q=new URLSearchParams(location.search);var ref=q.get('ref');if(!ref){el.innerHTML='<p>No encontramos el pedido.</p>';return}
+ fetch('/api/estado.php?'+q.toString(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+  if(j.estado==='pagado'){save([]);badge();el.innerHTML='<h1>¡Pago recibido!</h1><p>Tu pedido <strong>'+esc(j.ref)+'</strong> está pagado. Te escribimos por WhatsApp para coordinar el envío.</p><p><a class="btn b-hogar" href="/">Seguir comprando</a></p>'}
+  else if(j.estado==='pendiente'){el.innerHTML='<h1>Pago en proceso</h1><p>Tu pedido <strong>'+esc(j.ref)+'</strong> está esperando la confirmación del pago. Te avisaremos apenas se apruebe.</p><p><a class="btn b-hogar" href="/">Volver al inicio</a></p>'}
+  else el.innerHTML='<h1>El pago no se completó</h1><p>Tus productos siguen en el carrito. Puedes intentar con otro medio de pago.</p><p><a class="btn b-hogar" href="/carrito/">Volver al carrito</a></p>'}).catch(function(){el.innerHTML='<p>No pudimos consultar el pago. Escríbenos por WhatsApp con tu número de pedido.</p>'})}
+
 var sq=document.querySelector('[data-search]');if(sq){var u=new URLSearchParams(location.search).get('q');if(u){sq.value=u;document.querySelectorAll('[data-grid]').forEach(function(g){g.setAttribute('data-q',u)})}}
 if(document.body.hasAttribute('data-clear'))save([]);
 function aplicar(c){
@@ -57,5 +82,5 @@ function contenido(){if(window.INNOVA_EDITOR)return;fetch('/api/contenido.php',{
  aplicar(c);
 }).catch(function(){})}
 window.innovaGrids=function(){grids()};function sc(){document.body.classList.toggle('scrolled',scrollY>40)}addEventListener('scroll',sc,{passive:true});sc();window.innovaAplicar=aplicar;
-badge();contenido();grids();pdp();cart();
+badge();contenido();grids();pdp();cart();resultado();
 })();

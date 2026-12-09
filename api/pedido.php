@@ -1,0 +1,65 @@
+<?php
+// Crea un pedido: recalcula el total con los precios reales de la tienda y abre el medio de pago elegido.
+require __DIR__ . '/../lib/comun.php';
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_out(['ok' => false], 405);
+$in = json_decode((string)file_get_contents('php://input'), true) ?: [];
+$m = (string)($in['metodo'] ?? '');
+$act = metodos_activos();
+if (empty($act[$m])) json_out(['ok' => false, 'error' => 'Ese medio de pago no está disponible.'], 400);
+
+$cli = [];
+foreach (['nombre' => 80, 'documento' => 20, 'telefono' => 20, 'correo' => 120, 'ciudad' => 60, 'direccion' => 160, 'notas' => 300] as $k => $max)
+    $cli[$k] = mb_substr(trim(strip_tags((string)($in['cliente'][$k] ?? ''))), 0, $max);
+if (mb_strlen($cli['nombre']) < 3) json_out(['ok' => false, 'error' => 'Escribe tu nombre completo.'], 400);
+if (strlen(preg_replace('/\D/', '', $cli['telefono'])) < 10) json_out(['ok' => false, 'error' => 'Escribe un celular de 10 dígitos.'], 400);
+if (!filter_var($cli['correo'], FILTER_VALIDATE_EMAIL)) json_out(['ok' => false, 'error' => 'Escribe un correo válido.'], 400);
+if ($cli['ciudad'] === '' || mb_strlen($cli['direccion']) < 5) json_out(['ok' => false, 'error' => 'Escribe la ciudad y la dirección de entrega.'], 400);
+
+// Precios reales (no se confía en el navegador)
+[$code, $j] = http_json(TIENDA_API);
+if ($code !== 200 || empty($j['data'])) json_out(['ok' => false, 'error' => 'No pudimos consultar los precios. Intenta de nuevo.'], 502);
+$byV = [];
+foreach ($j['data'] as $p) foreach (($p['variants'] ?? []) as $v) {
+    $pr = $v['prices'][0] ?? [];
+    $byV[$v['id']] = ['titulo' => (string)($p['title'] ?? 'Producto') . (count($p['variants']) > 1 && !empty($v['title']) ? ' (' . $v['title'] . ')' : ''), 'precio' => (int)(!empty($pr['sale_amount']) ? $pr['sale_amount'] : ($pr['amount'] ?? 0))];
+}
+$items = []; $total = 0;
+foreach (array_slice((array)($in['items'] ?? []), 0, 50) as $it) {
+    $vid = (string)($it['v'] ?? ''); $q = max(1, min(99, (int)($it['q'] ?? 1)));
+    if (!isset($byV[$vid]) || $byV[$vid]['precio'] <= 0) continue;
+    $items[] = ['v' => $vid, 'titulo' => $byV[$vid]['titulo'], 'cant' => $q, 'precio' => $byV[$vid]['precio']];
+    $total += $byV[$vid]['precio'] * $q;
+}
+if (!$items) json_out(['ok' => false, 'error' => 'Tu carrito está vacío.'], 400);
+
+$ref = 'INV-' . date('ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
+$ped = readj(F_PEDIDOS);
+$ped[$ref] = ['ref' => $ref, 'creado' => date('c'), 'metodo' => $m, 'estado' => 'pendiente', 'total' => $total, 'items' => $items, 'cliente' => $cli];
+if (!writej(F_PEDIDOS, $ped)) json_out(['ok' => false, 'error' => 'No pudimos guardar el pedido.'], 500);
+
+$base = 'https://' . ($_SERVER['HTTP_HOST'] ?? '');
+$cfg = pagos_cfg();
+if ($m === 'wompi') {
+    $sig = hash('sha256', $ref . $total . 'COP' . $cfg['wompi_int']);
+    $url = 'https://checkout.wompi.co/p/?' . http_build_query([
+        'public-key' => $cfg['wompi_pub'], 'currency' => 'COP', 'amount-in-cents' => $total, 'reference' => $ref,
+        'signature:integrity' => $sig, 'redirect-url' => $base . '/checkout/resultado/?ref=' . $ref,
+        'customer-data:email' => $cli['correo'], 'customer-data:full-name' => $cli['nombre'],
+        'customer-data:phone-number' => preg_replace('/\D/', '', $cli['telefono']), 'customer-data:phone-number-prefix' => '+57',
+    ]);
+    json_out(['ok' => true, 'ref' => $ref, 'url' => $url]);
+}
+if ($m === 'mercadopago') {
+    $body = json_encode([
+        'items' => array_map(fn($i) => ['title' => mb_substr($i['titulo'], 0, 250), 'quantity' => $i['cant'], 'unit_price' => round($i['precio'] / 100, 2), 'currency_id' => 'COP'], $items),
+        'payer' => ['name' => $cli['nombre'], 'email' => $cli['correo']],
+        'external_reference' => $ref,
+        'back_urls' => ['success' => $base . '/checkout/resultado/?ref=' . $ref, 'pending' => $base . '/checkout/resultado/?ref=' . $ref, 'failure' => $base . '/checkout/cancel/'],
+        'auto_return' => 'approved',
+    ], JSON_UNESCAPED_UNICODE);
+    [$c2, $r] = http_json('https://api.mercadopago.com/checkout/preferences', ['Authorization: Bearer ' . $cfg['mp_token'], 'Content-Type: application/json'], $body);
+    if ($c2 >= 300 || empty($r['init_point'])) json_out(['ok' => false, 'error' => 'Mercado Pago no respondió. Intenta otro medio de pago.'], 502);
+    json_out(['ok' => true, 'ref' => $ref, 'url' => $r['init_point']]);
+}
+// Nequi directo o WhatsApp: el pedido queda guardado y se confirma por WhatsApp
+json_out(['ok' => true, 'ref' => $ref, 'total' => $total, 'items' => array_map(fn($i) => ['titulo' => $i['titulo'], 'cant' => $i['cant']], $items), 'nequi' => $cfg['nequi']]);

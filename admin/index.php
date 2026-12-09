@@ -75,6 +75,22 @@ $res = readj(F_RESENAS);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   if (!csrf_ok()) { $err = 'La sesión expiró. Vuelve a intentarlo.'; }
+  elseif (isset($_POST['pedido'], $_POST['estado'])) {
+    $ped = readj(F_PEDIDOS); $r = (string)$_POST['pedido']; $e = (string)$_POST['estado'];
+    if (isset($ped[$r]) && in_array($e, ['pendiente', 'pagado', 'enviado', 'entregado', 'anulado'], true)) { $ped[$r]['estado'] = $e; $ped[$r]['actualizado'] = date('c'); $msg = writej(F_PEDIDOS, $ped) ? "Pedido $r: $e." : 'No se pudo guardar.'; }
+  }
+  elseif (isset($_POST['pagos'])) {
+    $p = readj(F_PAGOS); $probs = [];
+    $pub = trim((string)($_POST['wompi_pub'] ?? '')); $int = trim((string)($_POST['wompi_int'] ?? '')); $mp = trim((string)($_POST['mp_token'] ?? ''));
+    $neq = preg_replace('/\D/', '', (string)($_POST['nequi'] ?? ''));
+    if ($pub !== '') { if (preg_match('~^pub_(prod|test)_[A-Za-z0-9]{10,80}$~', $pub)) $p['wompi_pub'] = $pub; else $probs[] = 'La llave pública de Wompi debe empezar por pub_prod_ o pub_test_.'; }
+    if ($int !== '') { if (preg_match('~^(prod|test)_integrity_[A-Za-z0-9]{10,80}$~', $int)) $p['wompi_int'] = $int; else $probs[] = 'El secreto de integridad de Wompi debe empezar por prod_integrity_ o test_integrity_.'; }
+    if ($mp !== '') { if (preg_match('~^(APP_USR|TEST)-[A-Za-z0-9\-]{20,120}$~', $mp)) $p['mp_token'] = $mp; else $probs[] = 'El Access Token de Mercado Pago debe empezar por APP_USR- o TEST-.'; }
+    if ($neq === '' || strlen($neq) === 10) $p['nequi'] = $neq; else $probs[] = 'El Nequi debe tener 10 dígitos.';
+    foreach (['quitar_wompi' => ['wompi_pub', 'wompi_int'], 'quitar_mp' => ['mp_token']] as $q => $ks) if (!empty($_POST[$q])) foreach ($ks as $k) $p[$k] = '';
+    $msg = writej(F_PAGOS, $p) ? 'Medios de pago guardados.' : 'No se pudo guardar.';
+    if ($probs) $err = implode(' ', $probs);
+  }
   elseif (isset($_POST['resena'], $_POST['accion'])) {
     // Moderar una recomendación
     $id = (string)$_POST['resena']; $acc = (string)$_POST['accion'];
@@ -124,6 +140,32 @@ $tok = h(csrf());
 $out = ($msg ? '<p class="ok" role="status">' . h($msg) . '</p>' : '') . ($err ? '<p class="err" role="alert">' . h($err) . '</p>' : '');
 $out .= '<div class="hero"><div><h2>Editor visual del inicio</h2><p>Cambia textos e imágenes con un clic, mueve secciones, ocúltalas o agrega nuevas.</p></div><a class="btn b-hogar" href="/admin/editor.php">Abrir editor</a></div>';
 
+// Pedidos
+$peds = array_values(readj(F_PEDIDOS)); usort($peds, fn($a, $b) => strcmp($b['creado'], $a['creado']));
+$out .= '<fieldset><legend>Pedidos' . ($peds ? ' · ' . count($peds) : '') . '</legend>';
+if (!$peds) $out .= '<p class="hint">Todavía no hay pedidos.</p>';
+$MET = ['wompi' => 'Wompi', 'mercadopago' => 'Mercado Pago', 'nequi' => 'Nequi', 'whatsapp' => 'WhatsApp'];
+foreach (array_slice($peds, 0, 60) as $o) {
+  $c = $o['cliente']; $its = implode(', ', array_map(fn($i) => $i['cant'] . '× ' . $i['titulo'], $o['items']));
+  $sel = ''; foreach (['pendiente', 'pagado', 'enviado', 'entregado', 'anulado'] as $e) $sel .= '<option' . ($e === $o['estado'] ? ' selected' : '') . '>' . $e . '</option>';
+  $out .= '<div class="rs"><div><strong>' . h($o['ref']) . '</strong> <span class="tag t-' . h($o['estado']) . '">' . h($o['estado']) . '</span> · ' . h($MET[$o['metodo']] ?? $o['metodo']) . ' · <strong>$' . number_format($o['total'] / 100, 0, ',', '.') . '</strong>'
+    . '<p>' . h($its) . '</p><p class="hint">' . h($c['nombre']) . ' · ' . h($c['telefono']) . ' · ' . h($c['correo']) . ($c['documento'] ? ' · CC ' . h($c['documento']) : '') . '<br>' . h($c['direccion']) . ', ' . h($c['ciudad']) . ($c['notas'] ? '<br>Nota: ' . h($c['notas']) : '') . '<br>' . h(date('d/m/Y H:i', strtotime($o['creado']))) . '</p></div>'
+    . '<form method="post" class="rs-acc"><input type="hidden" name="csrf" value="' . $tok . '"><input type="hidden" name="pedido" value="' . h($o['ref']) . '"><select name="estado">' . $sel . '</select><button class="btn b-hogar">Guardar</button></form></div>';
+}
+$out .= '</fieldset>';
+
+// Medios de pago
+$pc = pagos_cfg();
+$out .= '<fieldset><legend>Medios de pago</legend><form method="post"><input type="hidden" name="csrf" value="' . $tok . '"><input type="hidden" name="pagos" value="1">'
+  . '<p class="hint">Las llaves se guardan en el servidor y no se muestran. Déjalas vacías para conservar las actuales.</p>'
+  . '<label for="wp">Wompi · Llave pública ' . ($pc['wompi_pub'] ? '<span class="tag t-aprobada">activa</span>' : '') . '</label><input id="wp" type="text" name="wompi_pub" autocomplete="off" placeholder="pub_prod_…">'
+  . '<label for="wi">Wompi · Secreto de integridad</label><input id="wi" type="password" name="wompi_int" autocomplete="off" placeholder="' . ($pc['wompi_int'] ? 'Guardado ✓' : 'prod_integrity_…') . '">'
+  . ($pc['wompi_pub'] ? '<label><input type="checkbox" name="quitar_wompi" value="1"> Desactivar Wompi</label>' : '')
+  . '<label for="mp">Mercado Pago · Access Token ' . ($pc['mp_token'] ? '<span class="tag t-aprobada">activo</span>' : '') . '</label><input id="mp" type="password" name="mp_token" autocomplete="off" placeholder="' . ($pc['mp_token'] ? 'Guardado ✓' : 'APP_USR-…') . '">'
+  . ($pc['mp_token'] ? '<label><input type="checkbox" name="quitar_mp" value="1"> Desactivar Mercado Pago</label>' : '')
+  . '<label for="nq">Nequi para pago directo (10 dígitos, vacío = no se ofrece)</label><input id="nq" type="tel" name="nequi" value="' . h($pc['nequi']) . '">'
+  . '<button class="btn b-hogar">Guardar medios de pago</button></form></fieldset>';
+
 // Recomendaciones
 $lista = $res['lista'] ?? [];
 usort($lista, fn($a, $b) => strcmp($b['creada'] ?? '', $a['creada'] ?? ''));
@@ -170,7 +212,7 @@ function page(string $title, string $body, bool $logged = false): void {
     . '.hint{color:#4A4F55;font-size:14px}.bar{position:sticky;bottom:0;background:#fff;padding:14px 0;border-top:1px solid #E4E2DC}.adm form .btn{margin-top:12px}'
     . '.hero{display:flex;gap:20px;align-items:center;justify-content:space-between;background:#EAF4EE;border-radius:16px;padding:20px 24px;margin:0 0 20px}.hero h2{margin:0 0 4px;font-size:20px}.hero p{margin:0;color:#33403A}'
     . '.rs{display:flex;gap:16px;justify-content:space-between;border-top:1px solid #EEE;padding:14px 0}.rs p{margin:6px 0 0}.rs-acc{display:flex;gap:8px;align-items:flex-start}.rs-acc .btn{margin:0;height:38px;padding:0 14px;font-size:14px}'
-    . '.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:#EEE}.t-pendiente{background:#FFF3D6;color:#7A5200}.t-aprobada{background:#EAF4EE;color:#0A5A2E}'
+    . '.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:#EEE}.t-pendiente{background:#FFF3D6;color:#7A5200}.t-aprobada,.t-pagado,.t-entregado{background:#EAF4EE;color:#0A5A2E}.t-enviado{background:#E8F1FA;color:#13609F}.t-anulado{background:#FBEBED;color:#9B1628}'
     . '@media(max-width:640px){.hero,.rs{flex-direction:column;align-items:flex-start}}</style></head><body><div class="adm">'
     . '<header><a href="/"><img src="/assets/logo.png" alt="Innova Store"></a>' . ($logged ? '<a href="?salir=1">Cerrar sesión</a>' : '') . '</header>'
     . '<h1>' . h($title) . '</h1>' . $body . '</div></body></html>';
