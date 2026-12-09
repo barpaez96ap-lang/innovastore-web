@@ -13,7 +13,7 @@ $tok = h(csrf());
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="csrf" content="<?= $tok ?>">
-<title>Editor del inicio · Innova Store</title>
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/assets/icon/32.png"><title>Editor del inicio · Innova Store</title>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/site.css?v=11">
 <style>

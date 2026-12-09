@@ -178,9 +178,14 @@ $tok = h(csrf());
 $out = ($msg ? '<p class="ok" role="status">' . h($msg) . '</p>' : '') . ($err ? '<p class="err" role="alert">' . h($err) . '</p>' : '');
 $out .= '<div class="hero"><div><h2>Editor visual del inicio</h2><p>Cambia textos e imágenes con un clic, mueve secciones, ocúltalas o agrega nuevas.</p></div><a class="btn b-hogar" href="/admin/editor.php">Abrir editor</a></div>';
 
+// Resumen rápido con enlaces a cada sección
+$nPed = count(array_filter(readj(F_PEDIDOS), fn($o) => $o['estado'] === 'pendiente'));
+$nVen = count(array_filter(readj(F_SELLERS)['cuentas'] ?? [], fn($v) => $v['estado'] === 'pendiente'));
+$nRes = count(array_filter($res['lista'] ?? [], fn($r) => ($r['estado'] ?? '') === 'pendiente'));
+$out .= '<nav class="qnav"><a href="#s-pedidos">Pedidos' . ($nPed ? ' <b>' . $nPed . '</b>' : '') . '</a><a href="#s-vendedores">Vendedores por aprobar' . ($nVen ? ' <b>' . $nVen . '</b>' : '') . '</a><a href="#s-cumple">Cumpleaños</a><a href="#s-correo">Avisos por correo</a><a href="#s-pagos">Medios de pago</a><a href="#s-resenas">Recomendaciones' . ($nRes ? ' <b>' . $nRes . '</b>' : '') . '</a><a href="#s-pie">Contacto y pie</a></nav>';
 // Pedidos
 $peds = array_values(readj(F_PEDIDOS)); usort($peds, fn($a, $b) => strcmp($b['creado'], $a['creado']));
-$out .= '<fieldset><legend>Pedidos' . ($peds ? ' · ' . count($peds) : '') . '</legend>';
+$out .= '<fieldset id="s-pedidos"><legend>Pedidos' . ($peds ? ' · ' . count($peds) : '') . '</legend>';
 if (!$peds) $out .= '<p class="hint">Todavía no hay pedidos.</p>';
 $MET = ['wompi' => 'Wompi', 'mercadopago' => 'Mercado Pago', 'nequi' => 'Nequi', 'breb' => 'Bre-B', 'whatsapp' => 'WhatsApp'];
 foreach (array_slice($peds, 0, 60) as $o) {
@@ -197,7 +202,7 @@ $MESES = ['', 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'a
 $cumple = [];
 foreach (readj(F_CLIENTES)['cuentas'] ?? [] as $c) { $n = $c['datos']['nacimiento'] ?? ''; if ($n && (int)substr($n, 5, 2) === (int)date('n')) $cumple[] = $c; }
 usort($cumple, fn($a, $b) => strcmp(substr($a['datos']['nacimiento'], 8), substr($b['datos']['nacimiento'], 8)));
-$out .= '<fieldset><legend>Cumpleaños de ' . $MESES[(int)date('n')] . ($cumple ? ' · ' . count($cumple) : '') . '</legend>';
+$out .= '<fieldset id="s-cumple"><legend>Cumpleaños de ' . $MESES[(int)date('n')] . ($cumple ? ' · ' . count($cumple) : '') . '</legend>';
 $out .= $cumple ? '' : '<p class="hint">Ningún cliente registrado cumple años este mes.</p>';
 foreach ($cumple as $c) { $d = $c['datos']; $dia = (int)substr($d['nacimiento'], 8, 2); $hoy = $dia === (int)date('j');
   $tel = preg_replace('/\D/', '', $d['telefono'] ?? ''); $wa = $tel ? 'https://wa.me/57' . substr($tel, -10) . '?text=' . rawurlencode('¡Feliz cumpleaños, ' . explode(' ', $d['nombre'] ?? '')[0] . '! En Innova Store te regalamos un descuento especial este mes 🎉') : '';
@@ -207,7 +212,7 @@ $out .= '</fieldset>';
 // Vendedores del marketplace
 $sl = readj(F_SELLERS)['cuentas'] ?? []; uasort($sl, fn($a, $b) => [($a['estado'] !== 'pendiente'), $b['creada']] <=> [($b['estado'] !== 'pendiente'), $a['creada']]);
 $pend = array_filter($sl, fn($v) => $v['estado'] === 'pendiente');
-$out .= '<fieldset><legend>Vendedores del marketplace' . ($pend ? ' · ' . count($pend) . ' por aprobar' : '') . '</legend><p class="hint">Se registran en /vendedores/. Comisión: ' . (COMISION * 100) . '% por venta. Los datos bancarios solo se ven aquí.</p>';
+$out .= '<fieldset id="s-vendedores"><legend>Vendedores del marketplace' . ($pend ? ' · ' . count($pend) . ' por aprobar' : '') . '</legend><p class="hint">Se registran en /vendedores/. Comisión: ' . (COMISION * 100) . '% por venta. Los datos bancarios solo se ven aquí.</p>';
 if (!$sl) $out .= '<p class="hint">Todavía no hay vendedores registrados.</p>';
 foreach ($sl as $id => $v) { $d = $v['datos'];
   $btn = fn($a, $l, $c) => '<button class="btn ' . $c . '" name="accion" value="' . $a . '">' . $l . '</button>';
@@ -233,7 +238,7 @@ $out .= '</fieldset>';
 
 // Avisos por correo
 $cc = correo_cfg(); $errs = array_reverse(readj(DATOS . '/correo_errores.json'));
-$out .= '<fieldset><legend>Avisos por correo</legend><form method="post"><input type="hidden" name="csrf" value="' . $tok . '"><input type="hidden" name="correo_cfg" value="1">'
+$out .= '<fieldset id="s-correo"><legend>Avisos por correo</legend><form method="post"><input type="hidden" name="csrf" value="' . $tok . '"><input type="hidden" name="correo_cfg" value="1">'
   . '<p class="hint">A estos correos llegan los pedidos nuevos y las solicitudes de vendedores. Para que lleguen bien, se envían desde una cuenta de Gmail con una <strong>contraseña de aplicación</strong> (Cuenta de Google → Seguridad → Verificación en 2 pasos → Contraseñas de aplicaciones).</p>'
   . '<label for="cd">Enviar los avisos a (puedes poner varios separados por coma)</label><input id="cd" type="text" name="destino" value="' . h($cc['destino']) . '" placeholder="info@innovastore.com.co">'
   . '<label for="cu">Cuenta que envía (Gmail)</label><input id="cu" type="email" name="usuario" value="' . h($cc['usuario']) . '" placeholder="tucorreo@gmail.com">'
@@ -245,7 +250,7 @@ $out .= '<fieldset><legend>Avisos por correo</legend><form method="post"><input 
 
 // Medios de pago
 $pc = pagos_cfg();
-$out .= '<fieldset><legend>Medios de pago</legend><form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf" value="' . $tok . '"><input type="hidden" name="pagos" value="1">'
+$out .= '<fieldset id="s-pagos"><legend>Medios de pago</legend><form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf" value="' . $tok . '"><input type="hidden" name="pagos" value="1">'
   . '<p class="hint">Las llaves se guardan en el servidor y no se muestran. Déjalas vacías para conservar las actuales.</p>'
   . '<label for="wp">Wompi · Llave pública ' . ($pc['wompi_pub'] ? '<span class="tag t-aprobada">activa</span>' : '') . '</label><input id="wp" type="text" name="wompi_pub" autocomplete="off" placeholder="pub_prod_…">'
   . '<label for="wi">Wompi · Secreto de integridad</label><input id="wi" type="password" name="wompi_int" autocomplete="off" placeholder="' . ($pc['wompi_int'] ? 'Guardado ✓' : 'prod_integrity_…') . '">'
@@ -262,7 +267,7 @@ $out .= '<fieldset><legend>Medios de pago</legend><form method="post" enctype="m
 $lista = $res['lista'] ?? [];
 usort($lista, fn($a, $b) => strcmp($b['creada'] ?? '', $a['creada'] ?? ''));
 $pend = array_filter($lista, fn($r) => ($r['estado'] ?? '') === 'pendiente');
-$out .= '<fieldset><legend>Recomendaciones' . ($pend ? ' · ' . count($pend) . ' por revisar' : '') . '</legend>';
+$out .= '<fieldset id="s-resenas"><legend>Recomendaciones' . ($pend ? ' · ' . count($pend) . ' por revisar' : '') . '</legend>';
 if (!$val('google_client_id')) $out .= '<p class="hint">Para que los clientes puedan dejar recomendaciones, pega abajo el ID de cliente de Google (sección "Recomendaciones" del formulario).</p>';
 if (!$lista) $out .= '<p class="hint">Todavía no hay recomendaciones.</p>';
 foreach ($lista as $r) {
@@ -277,7 +282,7 @@ foreach ($lista as $r) {
 $out .= '</fieldset>';
 
 // Contacto, pie y Google
-$out .= '<form method="post"><input type="hidden" name="csrf" value="' . $tok . '">';
+$out .= '<form method="post" id="s-pie"><input type="hidden" name="csrf" value="' . $tok . '">';
 $cur = null;
 foreach ($FIELDS as $k => [$label, $type, $g]) {
   if ($g !== $cur) { if ($cur !== null) $out .= '</fieldset>'; $out .= '<fieldset><legend>' . h($g) . '</legend>'; $cur = $g; }
@@ -296,12 +301,12 @@ page('Panel de Innova Store', $out, true);
 
 function page(string $title, string $body, bool $logged = false): void {
   echo '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow">'
-    . '<title>' . h($title) . ' · Innova Store</title><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/assets/site.css?v=11">'
+    . '<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/assets/icon/32.png"><link rel="apple-touch-icon" href="/assets/icon/180.png"><title>' . h($title) . ' · Innova Store</title><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="/assets/site.css?v=11">'
     . '<style>.adm{max-width:780px;margin:0 auto;padding:24px}.adm header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:8px}.adm header img{height:56px}'
     . '.adm h1{font-size:28px;margin:8px 0 16px}fieldset{border:1px solid #E4E2DC;border-radius:14px;padding:16px 20px 20px;margin:0 0 20px}legend{font-weight:800;padding:0 8px;color:#0E713B}'
     . '.adm label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}.adm input[type=text],.adm input[type=tel],.adm input[type=email],.adm input[type=url],.adm input[type=password],.adm textarea{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #CFCCC4;border-radius:10px;font:inherit;font-size:15px}'
     . '.ok{background:#EAF4EE;color:#0A5A2E;padding:12px 16px;border-radius:10px;font-weight:600}.err{background:#FBEBED;color:#9B1628;padding:12px 16px;border-radius:10px;font-weight:600}'
-    . '.hint{color:#4A4F55;font-size:14px}.bar{position:sticky;bottom:0;background:#fff;padding:14px 0;border-top:1px solid #E4E2DC}.adm form .btn{margin-top:12px}'
+    . '.hint{color:#4A4F55;font-size:14px}.qnav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}.qnav a{background:#F3F4F4;border-radius:99px;padding:8px 14px;font-weight:600;font-size:14px;color:#1B1D1F;text-decoration:none}.qnav a:hover{background:#EAF4EE}.qnav b{background:#C8102E;color:#fff;border-radius:99px;padding:1px 7px;margin-left:4px;font-size:12px}fieldset{scroll-margin-top:16px}.bar{position:sticky;bottom:0;background:#fff;padding:14px 0;border-top:1px solid #E4E2DC}.adm form .btn{margin-top:12px}'
     . '.hero{display:flex;gap:20px;align-items:center;justify-content:space-between;background:#EAF4EE;border-radius:16px;padding:20px 24px;margin:0 0 20px}.hero h2{margin:0 0 4px;font-size:20px}.hero p{margin:0;color:#33403A}'
     . '.rs{display:flex;gap:16px;justify-content:space-between;border-top:1px solid #EEE;padding:14px 0}.rs p{margin:6px 0 0}.rs-acc{display:flex;gap:8px;align-items:flex-start}.rs-acc .btn{margin:0;height:38px;padding:0 14px;font-size:14px}'
     . '.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:#EEE}.t-pendiente{background:#FFF3D6;color:#7A5200}.t-aprobada,.t-pagado,.t-entregado{background:#EAF4EE;color:#0A5A2E}.t-enviado{background:#E8F1FA;color:#13609F}.t-anulado,.t-rechazado,.t-suspendido{background:#FBEBED;color:#9B1628}.t-aprobado{background:#EAF4EE;color:#0A5A2E}'
