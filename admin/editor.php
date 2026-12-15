@@ -74,7 +74,7 @@ body{padding-top:64px;background:#F1F2F4}
 </head>
 <body>
 <div class="ed-bar">
-  <img src="/assets/logo.png" alt="Innova Store">
+  <img src="/assets/logo.png?v=2" alt="Innova Store">
   <strong>Editor del inicio</strong>
   <span class="sp"></span>
   <span class="st" id="st">Sin cambios</span>

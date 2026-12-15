@@ -342,7 +342,7 @@ function page(string $title, string $body, bool $logged = false): void {
     . '.rs{display:flex;gap:16px;justify-content:space-between;border-top:1px solid #EEE;padding:14px 0}.rs p{margin:6px 0 0}.rs-acc{display:flex;gap:8px;align-items:flex-start}.rs-acc .btn{margin:0;height:38px;padding:0 14px;font-size:14px}'
     . '.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:#EEE}.t-pendiente{background:#FFF3D6;color:#7A5200}.t-aprobada,.t-pagado,.t-entregado{background:#EAF4EE;color:#0A5A2E}.t-enviado{background:#E8F1FA;color:#13609F}.t-anulado,.t-rechazado,.t-suspendido{background:#FBEBED;color:#9B1628}.t-aprobado{background:#EAF4EE;color:#0A5A2E}'
     . '@media(max-width:640px){.hero,.rs{flex-direction:column;align-items:flex-start}}</style></head><body><div class="adm">'
-    . '<header><a href="/"><img src="/assets/logo.png" alt="Innova Store"></a>' . ($logged ? '<a href="?salir=1">Cerrar sesión</a>' : '') . '</header>'
+    . '<header><a href="/"><img src="/assets/logo.png?v=2" alt="Innova Store"></a>' . ($logged ? '<a href="?salir=1">Cerrar sesión</a>' : '') . '</header>'
     . '<h1>' . h($title) . '</h1>' . $body . '</div></body></html>';
   exit;
 }
