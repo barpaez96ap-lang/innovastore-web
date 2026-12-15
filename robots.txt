@@ -1,0 +1,12 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /api/
+Disallow: /datos/
+Disallow: /carrito/
+Disallow: /cuenta/
+Disallow: /checkout/
+Disallow: /buscar/
+Disallow: /vendedores/
+Allow: /
+
+Sitemap: https://www.innovastore.com.co/sitemap.xml
