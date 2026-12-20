@@ -8,7 +8,7 @@ $act = metodos_activos();
 if (empty($act[$m])) json_out(['ok' => false, 'error' => 'Ese medio de pago no está disponible.'], 400);
 
 $cli = [];
-foreach (['nombre' => 80, 'documento' => 20, 'telefono' => 20, 'correo' => 120, 'ciudad' => 60, 'direccion' => 160, 'notas' => 300, 'transportadora' => 30] as $k => $max)
+foreach (['nombre' => 80, 'documento' => 20, 'telefono' => 20, 'correo' => 120, 'ciudad' => 60, 'direccion' => 160, 'notas' => 300, 'transportadora' => 30, 'departamento' => 60] as $k => $max)
     $cli[$k] = mb_substr(trim(strip_tags((string)($in['cliente'][$k] ?? ''))), 0, $max);
 if (mb_strlen($cli['nombre']) < 3) json_out(['ok' => false, 'error' => 'Escribe tu nombre completo.'], 400);
 if (strlen(preg_replace('/\D/', '', $cli['telefono'])) < 10) json_out(['ok' => false, 'error' => 'Escribe un celular de 10 dígitos.'], 400);
@@ -48,7 +48,7 @@ if ($cid !== '') { $cf = DATOS . '/carritos.json'; $cdb = readj($cf); if (isset(
 $MET = ['wompi' => 'Wompi', 'mercadopago' => 'Mercado Pago', 'nequi' => 'Nequi', 'breb' => 'Bre-B', 'whatsapp' => 'WhatsApp'];
 avisar("Nuevo pedido $ref · $" . number_format($total / 100, 0, ',', '.'),
     "Pedido $ref (" . ($MET[$m] ?? $m) . ")\n\n" . implode("\n", array_map(fn($i) => $i['cant'] . ' x ' . $i['titulo'], $items))
-    . "\n\nTotal: $" . number_format($total / 100, 0, ',', '.') . " + envío (pago al recibir)\nTransportadora: {$cli['transportadora']}\n\nCliente: {$cli['nombre']}\nCelular: {$cli['telefono']}\nCorreo: {$cli['correo']}\nEntrega: {$cli['direccion']}, {$cli['ciudad']}\n" . ($cli['notas'] ? "Notas: {$cli['notas']}\n" : '')
+    . "\n\nTotal: $" . number_format($total / 100, 0, ',', '.') . " + envío (pago al recibir)\nTransportadora: {$cli['transportadora']}\n\nCliente: {$cli['nombre']}\nCelular: {$cli['telefono']}\nCorreo: {$cli['correo']}\nEntrega: {$cli['direccion']}, {$cli['ciudad']} ({$cli['departamento']})\nEnvío: " . (stripos($cli['ciudad'], 'bogot') !== false ? '$10.000' : 'por confirmar') . " (pago al recibir)\n" . ($cli['notas'] ? "Notas: {$cli['notas']}\n" : '')
     . "\nEl pago con Wompi o Mercado Pago se confirma en el panel. Ver todos los pedidos: https://" . ($_SERVER['HTTP_HOST'] ?? '') . "/admin/");
 
 $base = 'https://' . ($_SERVER['HTTP_HOST'] ?? '');
