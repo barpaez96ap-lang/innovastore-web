@@ -8,11 +8,12 @@ $act = metodos_activos();
 if (empty($act[$m])) json_out(['ok' => false, 'error' => 'Ese medio de pago no está disponible.'], 400);
 
 $cli = [];
-foreach (['nombre' => 80, 'documento' => 20, 'telefono' => 20, 'correo' => 120, 'ciudad' => 60, 'direccion' => 160, 'notas' => 300] as $k => $max)
+foreach (['nombre' => 80, 'documento' => 20, 'telefono' => 20, 'correo' => 120, 'ciudad' => 60, 'direccion' => 160, 'notas' => 300, 'transportadora' => 30] as $k => $max)
     $cli[$k] = mb_substr(trim(strip_tags((string)($in['cliente'][$k] ?? ''))), 0, $max);
 if (mb_strlen($cli['nombre']) < 3) json_out(['ok' => false, 'error' => 'Escribe tu nombre completo.'], 400);
 if (strlen(preg_replace('/\D/', '', $cli['telefono'])) < 10) json_out(['ok' => false, 'error' => 'Escribe un celular de 10 dígitos.'], 400);
 if (!filter_var($cli['correo'], FILTER_VALIDATE_EMAIL)) json_out(['ok' => false, 'error' => 'Escribe un correo válido.'], 400);
+if (!in_array($cli['transportadora'], ['Interrapidísimo','Servientrega'], true)) json_out(['ok' => false, 'error' => 'Elige la transportadora: Interrapidísimo o Servientrega.'], 400);
 if ($cli['ciudad'] === '' || mb_strlen($cli['direccion']) < 5) json_out(['ok' => false, 'error' => 'Escribe la ciudad y la dirección de entrega.'], 400);
 
 // Precios reales (no se confía en el navegador)
@@ -47,7 +48,7 @@ if ($cid !== '') { $cf = DATOS . '/carritos.json'; $cdb = readj($cf); if (isset(
 $MET = ['wompi' => 'Wompi', 'mercadopago' => 'Mercado Pago', 'nequi' => 'Nequi', 'breb' => 'Bre-B', 'whatsapp' => 'WhatsApp'];
 avisar("Nuevo pedido $ref · $" . number_format($total / 100, 0, ',', '.'),
     "Pedido $ref (" . ($MET[$m] ?? $m) . ")\n\n" . implode("\n", array_map(fn($i) => $i['cant'] . ' x ' . $i['titulo'], $items))
-    . "\n\nTotal: $" . number_format($total / 100, 0, ',', '.') . " + envío\n\nCliente: {$cli['nombre']}\nCelular: {$cli['telefono']}\nCorreo: {$cli['correo']}\nEntrega: {$cli['direccion']}, {$cli['ciudad']}\n" . ($cli['notas'] ? "Notas: {$cli['notas']}\n" : '')
+    . "\n\nTotal: $" . number_format($total / 100, 0, ',', '.') . " + envío (pago al recibir)\nTransportadora: {$cli['transportadora']}\n\nCliente: {$cli['nombre']}\nCelular: {$cli['telefono']}\nCorreo: {$cli['correo']}\nEntrega: {$cli['direccion']}, {$cli['ciudad']}\n" . ($cli['notas'] ? "Notas: {$cli['notas']}\n" : '')
     . "\nEl pago con Wompi o Mercado Pago se confirma en el panel. Ver todos los pedidos: https://" . ($_SERVER['HTTP_HOST'] ?? '') . "/admin/");
 
 $base = 'https://' . ($_SERVER['HTTP_HOST'] ?? '');
