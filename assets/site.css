@@ -52,6 +52,7 @@ footer.foot p{margin:0}.cta-wrap{display:grid;grid-template-columns:1fr 1fr;gap:
 .price{font-size:30px;font-weight:800;margin:8px 0 20px}
 .desc{font-size:16px;line-height:1.6;color:#33383D}.desc p{margin:0 0 12px}
 .qty{display:flex;gap:10px;align-items:center;margin-bottom:16px}
+.opts:empty{display:none}.opts{margin-bottom:16px}.opts label{display:block;font-weight:700;margin-bottom:6px}.opts select{width:100%;max-width:420px;height:46px;padding:0 12px;border:1px solid #CFCCC4;border-radius:8px;font:inherit;background:#fff}
 .qty input{width:80px;height:48px;border:1px solid #CFCCC4;border-radius:10px;padding:0 12px;font:inherit}
 .msg{font-weight:600;color:#0E713B;min-height:24px}
 table.cart{width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden}
