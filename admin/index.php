@@ -1,7 +1,7 @@
 <?php
 // Panel de Innova Store: acceso, contacto y pie de página, recomendaciones y contraseña.
 // El inicio se edita en /admin/editor.php. Lo guardado vive en /datos (fuera de Git).
-require __DIR__ . '/../lib/comun.php';
+require __DIR__ . '/../lib/odoo.php';
 header('X-Frame-Options: DENY');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
@@ -118,6 +118,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $g['ocultas'] = array_values(array_unique(array_merge(array_diff($g['ocultas'] ?? [], $todas), array_diff($todas, $ver))));
     $msg = writej(F_GOOGLE, $g) ? 'Reseñas de Google actualizadas.' : 'No se pudo guardar.';
   }
+  elseif (isset($_POST['odoo'])) {
+    $o = readj(F_ODOO);
+    $url = trim((string)($_POST['odoo_url'] ?? '')); $db = trim((string)($_POST['odoo_db'] ?? '')); $us = trim((string)($_POST['odoo_usuario'] ?? '')); $k = trim((string)($_POST['odoo_clave'] ?? ''));
+    if ($url !== '') { if (preg_match('~^https://[a-z0-9.\-]+$~i', rtrim($url, '/'))) $o['url'] = rtrim($url, '/'); else $err = 'La dirección de Odoo debe empezar por https://'; }
+    if ($db !== '') $o['db'] = mb_substr($db, 0, 80);
+    if ($us !== '') $o['usuario'] = mb_substr($us, 0, 120);
+    if ($k !== '') $o['clave'] = mb_substr($k, 0, 200);
+    $o['activo'] = !empty($_POST['odoo_activo']); $o['pedidos'] = !empty($_POST['odoo_pedidos']);
+    if (!empty($_POST['quitar_odoo'])) $o = ['activo' => false];
+    if (!writej(F_ODOO, $o)) $err = 'No se pudo guardar.';
+    elseif (empty($err)) {
+      if (odoo_listo()) { [$ok, $m2] = odoo_sync_precios(); if ($ok) { $msg = 'Odoo conectado. ' . $m2; odoo_reintentar_pedidos(); } else $err = 'No se pudo conectar con Odoo: ' . $m2; }
+      else $msg = 'Configuración de Odoo guardada (desactivada).';
+    }
+  }
   elseif (isset($_POST['pagos'])) {
     $p = readj(F_PAGOS); $probs = [];
     $pub = trim((string)($_POST['wompi_pub'] ?? '')); $int = trim((string)($_POST['wompi_int'] ?? '')); $mp = trim((string)($_POST['mp_token'] ?? ''));
@@ -187,7 +202,7 @@ $out .= '<div class="hero"><div><h2>Editor visual del inicio</h2><p>Cambia texto
 $nPed = count(array_filter(readj(F_PEDIDOS), fn($o) => $o['estado'] === 'pendiente'));
 $nVen = count(array_filter(readj(F_SELLERS)['cuentas'] ?? [], fn($v) => $v['estado'] === 'pendiente'));
 $nRes = count(array_filter($res['lista'] ?? [], fn($r) => ($r['estado'] ?? '') === 'pendiente'));
-$out .= '<nav class="qnav"><a href="#s-pedidos">Pedidos' . ($nPed ? ' <b>' . $nPed . '</b>' : '') . '</a><a href="#s-carritos">Carritos abandonados</a><a href="#s-vendedores">Vendedores por aprobar' . ($nVen ? ' <b>' . $nVen . '</b>' : '') . '</a><a href="#s-cumple">Cumpleaños</a><a href="#s-correo">Avisos por correo</a><a href="#s-pagos">Medios de pago</a><a href="#s-google">Reseñas de Google</a><a href="#s-resenas">Recomendaciones' . ($nRes ? ' <b>' . $nRes . '</b>' : '') . '</a><a href="#s-pie">Contacto y pie</a></nav>';
+$out .= '<nav class="qnav"><a href="#s-pedidos">Pedidos' . ($nPed ? ' <b>' . $nPed . '</b>' : '') . '</a><a href="#s-carritos">Carritos abandonados</a><a href="#s-vendedores">Vendedores por aprobar' . ($nVen ? ' <b>' . $nVen . '</b>' : '') . '</a><a href="#s-cumple">Cumpleaños</a><a href="#s-correo">Avisos por correo</a><a href="#s-pagos">Medios de pago</a><a href="#s-odoo">Odoo</a><a href="#s-google">Reseñas de Google</a><a href="#s-resenas">Recomendaciones' . ($nRes ? ' <b>' . $nRes . '</b>' : '') . '</a><a href="#s-pie">Contacto y pie</a></nav>';
 // Carritos abandonados (más de 1 hora sin comprar)
 $cars = readj(DATOS . '/carritos.json'); $prec = readj(DATOS . '/precios_cache.json');
 if (($prec['t'] ?? 0) < time() - 3600) { [$pc0, $pj] = http_json(TIENDA_API); if ($pc0 === 200 && !empty($pj['data'])) { $m = []; foreach ($pj['data'] as $pp) foreach (($pp['variants'] ?? []) as $vv) { $pr = $vv['prices'][0] ?? []; $m[$vv['id']] = ['t' => (string)$pp['title'], 'p' => (int)(!empty($pr['sale_amount']) ? $pr['sale_amount'] : ($pr['amount'] ?? 0))]; } $prec = ['t' => time(), 'm' => $m]; writej(DATOS . '/precios_cache.json', $prec); } }
@@ -284,6 +299,20 @@ $out .= '<fieldset id="s-pagos"><legend>Medios de pago</legend><form method="pos
   . '<label for="bn">Bre-B · Nombre que verá el cliente al pagar</label><input id="bn" type="text" name="breb_nombre" value="' . h($pc['breb_nombre']) . '" placeholder="Ej: Grupo Innova BP SAS">'
   . '<label for="bq">Bre-B · Imagen del código QR (JPG o PNG)</label>' . ($pc['breb_qr'] ? '<img src="' . h($pc['breb_qr']) . '" alt="QR actual" style="width:140px;display:block;margin:6px 0;border:1px solid #EEE;border-radius:8px"><label><input type="checkbox" name="quitar_qr" value="1"> Quitar el QR</label>' : '') . '<input id="bq" type="file" name="breb_qr" accept="image/jpeg,image/png,image/webp">'
   . '<button class="btn b-hogar">Guardar medios de pago</button></form></fieldset>';
+
+// Odoo
+$oc = odoo_cfg(); $pd = readj(F_PRECIOS); $pend = array_filter(readj(F_PEDIDOS), fn($x) => empty($x['odoo_id']) && !empty($x['odoo_error']));
+$out .= '<fieldset id="s-odoo"><legend>Odoo</legend><form method="post"><input type="hidden" name="csrf" value="' . $tok . '"><input type="hidden" name="odoo" value="1">'
+  . '<p class="hint">Los precios de la página se toman de Odoo por el código (SKU), con IVA incluido, cada 3 horas. El inventario no se sincroniza. Los pedidos de la web entran a Odoo como presupuestos. La clave se guarda en el servidor y no se muestra.</p>'
+  . ($pd ? '<p class="hint">Última lectura: ' . h(date('d/m/Y H:i', (int)$pd['t'])) . ' · ' . count((array)($pd['precios'] ?? [])) . ' precios.' . ($pend ? ' <b>' . count($pend) . ' pedido(s) sin pasar a Odoo:</b> ' . h(implode(' · ', array_map(fn($x) => $x['ref'] . ': ' . $x['odoo_error'], array_slice($pend, 0, 3)))) : '') . '</p>' : '')
+  . '<label for="ou">Dirección de Odoo</label><input id="ou" type="url" name="odoo_url" value="' . h($oc['url']) . '">'
+  . '<label for="od">Base de datos</label><input id="od" type="text" name="odoo_db" value="' . h($oc['db']) . '" placeholder="Ej: gibp">'
+  . '<label for="os">Usuario (correo con el que entras a Odoo)</label><input id="os" type="text" name="odoo_usuario" value="' . h($oc['usuario']) . '" autocomplete="off">'
+  . '<label for="ok">Clave de API de Odoo</label><input id="ok" type="password" name="odoo_clave" autocomplete="off" placeholder="' . ($oc['clave'] ? 'Guardada ✓' : 'Pégala aquí') . '">'
+  . '<label><input type="checkbox" name="odoo_activo" value="1"' . ($oc['activo'] ? ' checked' : '') . '> Usar precios de Odoo en la página</label>'
+  . '<label><input type="checkbox" name="odoo_pedidos" value="1"' . ($oc['pedidos'] ? ' checked' : '') . '> Enviar los pedidos de la web a Odoo</label>'
+  . ($oc['clave'] ? '<label><input type="checkbox" name="quitar_odoo" value="1"> Desconectar Odoo y borrar la clave</label>' : '')
+  . '<button class="btn b-hogar">Guardar y sincronizar ahora</button></form></fieldset>';
 
 // Reseñas de Google: elegir cuáles se muestran
 $gd = readj(F_GCACHE)['data'] ?? []; $oc = readj(F_GOOGLE)['ocultas'] ?? [];

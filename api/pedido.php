@@ -1,6 +1,6 @@
 <?php
 // Crea un pedido: recalcula el total con los precios reales de la tienda y abre el medio de pago elegido.
-require __DIR__ . '/../lib/comun.php';
+require __DIR__ . '/../lib/odoo.php';
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_out(['ok' => false], 405);
 $in = json_decode((string)file_get_contents('php://input'), true) ?: [];
 $m = (string)($in['metodo'] ?? '');
@@ -19,16 +19,18 @@ if ($cli['ciudad'] === '' || mb_strlen($cli['direccion']) < 5) json_out(['ok' =>
 // Precios reales (no se confía en el navegador)
 [$code, $j] = http_json(TIENDA_API);
 if ($code !== 200 || empty($j['data'])) json_out(['ok' => false, 'error' => 'No pudimos consultar los precios. Intenta de nuevo.'], 502);
+$PO = precios_odoo(false);
 $byV = [];
 foreach ($j['data'] as $p) foreach (($p['variants'] ?? []) as $v) {
     $pr = $v['prices'][0] ?? [];
-    $byV[$v['id']] = ['titulo' => (string)($p['title'] ?? 'Producto') . (count($p['variants']) > 1 && !empty($v['title']) ? ' (' . $v['title'] . ')' : ''), 'precio' => (int)(!empty($pr['sale_amount']) ? $pr['sale_amount'] : ($pr['amount'] ?? 0))];
+    $po = precio_odoo($v['sku'] ?? '', $PO);
+    $byV[$v['id']] = ['sku' => (string)($v['sku'] ?? ''), 'titulo' => (string)($p['title'] ?? 'Producto') . (count($p['variants']) > 1 && !empty($v['title']) ? ' (' . $v['title'] . ')' : ''), 'precio' => $po ?? (int)(!empty($pr['sale_amount']) ? $pr['sale_amount'] : ($pr['amount'] ?? 0))];
 }
 $items = []; $total = 0;
 foreach (array_slice((array)($in['items'] ?? []), 0, 50) as $it) {
     $vid = (string)($it['v'] ?? ''); $q = max(1, min(99, (int)($it['q'] ?? 1)));
     if (!isset($byV[$vid]) || $byV[$vid]['precio'] <= 0) continue;
-    $items[] = ['v' => $vid, 'titulo' => $byV[$vid]['titulo'], 'cant' => $q, 'precio' => $byV[$vid]['precio']];
+    $items[] = ['v' => $vid, 'sku' => $byV[$vid]['sku'], 'titulo' => $byV[$vid]['titulo'], 'cant' => $q, 'precio' => $byV[$vid]['precio']];
     $total += $byV[$vid]['precio'] * $q;
 }
 if (!$items) json_out(['ok' => false, 'error' => 'Tu carrito está vacío.'], 400);
@@ -51,6 +53,8 @@ avisar("Nuevo pedido $ref · $" . number_format($total / 100, 0, ',', '.'),
     . "\n\nTotal: $" . number_format($total / 100, 0, ',', '.') . " + envío (pago al recibir)\nTransportadora: {$cli['transportadora']}\n\nCliente: {$cli['nombre']}\nCelular: {$cli['telefono']}\nCorreo: {$cli['correo']}\nEntrega: {$cli['direccion']}, {$cli['ciudad']} ({$cli['departamento']})\nEnvío: " . (stripos($cli['ciudad'], 'bogot') !== false ? '$10.000' : 'por confirmar') . " (pago al recibir)\n" . ($cli['notas'] ? "Notas: {$cli['notas']}\n" : '')
     . "\nEl pago con Wompi o Mercado Pago se confirma en el panel. Ver todos los pedidos: https://" . ($_SERVER['HTTP_HOST'] ?? '') . "/admin/");
 
+// Se envía a Odoo después de responder al cliente, para no demorar el pago; si falla se reintenta luego.
+register_shutdown_function(function () use ($ref) { if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request(); ignore_user_abort(true); odoo_registrar_envio($ref); });
 $base = 'https://' . ($_SERVER['HTTP_HOST'] ?? '');
 $cfg = pagos_cfg();
 if ($m === 'wompi') {
