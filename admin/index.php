@@ -19,6 +19,7 @@ $FIELDS = [
   'instagram' => ['Enlace de Instagram (vacío = no se muestra)', 'url', 'Pie de página'],
   'facebook' => ['Enlace de Facebook (vacío = no se muestra)', 'url', 'Pie de página'],
   'tiktok' => ['Enlace de TikTok (vacío = no se muestra)', 'url', 'Pie de página'],
+  'youtube' => ['Enlace de YouTube (vacío = no se muestra)', 'url', 'Pie de página'],
   'pie_copy' => ['Línea final (©)', 'text', 'Pie de página'],
   'google_client_id' => ['ID de cliente de Google (termina en .apps.googleusercontent.com)', 'gid', 'Recomendaciones'],
   'google_place_id' => ['ID de tu negocio en Google Maps (Place ID, empieza por ChIJ)', 'pid', 'Reseñas de Google'],
