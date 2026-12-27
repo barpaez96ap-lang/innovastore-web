@@ -57,7 +57,7 @@ if (!logueado()) {
     if (password_verify((string)($_POST['p'] ?? ''), $admin['hash'])) {
       unset($t[$ip]); writej(F_INTENTOS, $t);
       session_regenerate_id(true); $_SESSION['ok'] = true;
-      header('Location: ' . (($_GET['ir'] ?? '') === 'editor' ? '/admin/editor.php' : '/admin/')); exit;
+      header('Location: ' . ['editor' => '/admin/editor.php', 'productos' => '/admin/productos.php'][$_GET['ir'] ?? ''] ?? '/admin/'); exit;
     }
     sleep(1);
     $mine = ['n' => ($mine['n'] ?? 0) + 1, 't' => time()]; $t[$ip] = $mine; writej(F_INTENTOS, $t);
@@ -198,6 +198,7 @@ $val = fn($k) => $saved[$k] ?? $DEF[$k] ?? '';
 $tok = h(csrf());
 $out = ($msg ? '<p class="ok" role="status">' . h($msg) . '</p>' : '') . ($err ? '<p class="err" role="alert">' . h($err) . '</p>' : '');
 $out .= '<div class="hero"><div><h2>Editor visual del inicio</h2><p>Cambia textos e imágenes con un clic, mueve secciones, ocúltalas o agrega nuevas.</p></div><a class="btn b-hogar" href="/admin/editor.php">Abrir editor</a></div>';
+$out .= '<div class="hero"><div><h2>Productos</h2><p>Edita nombre, descripción, estado, opciones, SKU, precios y fotos de cada producto.</p></div><a class="btn b-hogar" href="/admin/productos.php">Abrir productos</a></div>';
 
 // Resumen rápido con enlaces a cada sección
 $nPed = count(array_filter(readj(F_PEDIDOS), fn($o) => $o['estado'] === 'pendiente'));
