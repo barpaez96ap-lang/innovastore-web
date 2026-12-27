@@ -8,7 +8,11 @@ define('F_ODOO', DATOS . '/odoo.json');
 define('F_PRECIOS', DATOS . '/precios_odoo.json');
 define('ODOO_CADA', 3 * 3600); // refresco de precios cada 3 horas
 
-function odoo_cfg(): array { return readj(F_ODOO) + ['url' => 'https://gibp.odoo.com', 'db' => '', 'usuario' => '', 'clave' => '', 'activo' => false, 'pedidos' => true]; }
+function odoo_cfg(): array {
+    $c = readj(F_ODOO) + ['url' => 'https://gibp.odoo.com', 'db' => '', 'usuario' => '', 'clave' => '', 'activo' => false, 'pedidos' => true];
+    if ($c['db'] === '' && preg_match('~^https://([a-z0-9\-]+)\.odoo\.com~i', (string)$c['url'], $m)) $c['db'] = $m[1]; // en Odoo Online la base se llama como el subdominio
+    return $c;
+}
 function odoo_listo(): bool { $c = odoo_cfg(); return $c['activo'] && $c['db'] !== '' && $c['usuario'] !== '' && $c['clave'] !== ''; }
 
 function odoo_rpc(string $service, string $method, array $args, int $timeout = 25): array {
@@ -84,6 +88,20 @@ function odoo_enviar_pedido(array $p): array {
             'street' => $c['direccion'], 'city' => $c['ciudad'], 'comment' => 'Cliente de la tienda web']]);
         if ($e) return [0, $e];
     }
+    $f = $p['factura'] ?? ['modo' => 'mismos']; $inv = $pid; $fnota = '';
+    if (($f['modo'] ?? '') === 'mismos' && !empty($c['documento'])) odoo_call($uid, 'res.partner', 'write', [[$pid], ['vat' => $c['documento']]]);
+    if (($f['modo'] ?? '') === 'otros') {
+        [$ids, $e] = odoo_call($uid, 'res.partner', 'search', [[['vat', '=ilike', $f['doc']]]], ['limit' => 1]);
+        $inv = $ids[0] ?? 0;
+        if (!$inv) [$inv, $e] = odoo_call($uid, 'res.partner', 'create', [['name' => $f['nombre'], 'vat' => $f['doc'], 'email' => $f['correo'], 'phone' => $f['telefono'], 'street' => $f['direccion'], 'city' => $f['ciudad'], 'is_company' => ($f['tipo'] ?? '') === 'empresa', 'comment' => 'Datos de factura de la tienda web']]);
+        if (!$inv) $inv = $pid;
+        $fnota = "\nFACTURA A: {$f['nombre']} · {$f['doc_tipo']} {$f['doc']} · {$f['correo']}";
+    }
+    if (($f['modo'] ?? '') === 'final') {
+        [$ids] = odoo_call($uid, 'res.partner', 'search', [[['vat', 'in', ['222222222222', '222222222']]]], ['limit' => 1]);
+        if (!empty($ids[0])) $inv = $ids[0];
+        $fnota = "\nFACTURA: consumidor final";
+    }
     $lineas = []; $faltan = [];
     foreach ($p['items'] as $it) {
         $pr = null;
@@ -93,8 +111,8 @@ function odoo_enviar_pedido(array $p): array {
         else { $faltan[] = $it['titulo']; $lineas[] = [0, 0, ['display_type' => 'line_note', 'name' => "SIN PRODUCTO EN ODOO: {$it['cant']} x {$it['titulo']} a $" . number_format($precio, 0, ',', '.') . (!empty($it['sku']) ? " (SKU {$it['sku']})" : '')]]; }
     }
     $MET = ['wompi' => 'Wompi', 'mercadopago' => 'Mercado Pago', 'nequi' => 'Nequi', 'breb' => 'Bre-B', 'whatsapp' => 'WhatsApp'];
-    $nota = "Pedido web {$p['ref']} · Pago: " . ($MET[$p['metodo']] ?? $p['metodo']) . " · Transportadora: {$c['transportadora']}\nEntrega: {$c['direccion']}, {$c['ciudad']} ({$c['departamento']}) · Cel {$c['telefono']}" . ($c['notas'] ? "\nNotas: {$c['notas']}" : '');
-    [$so, $e] = odoo_call($uid, 'sale.order', 'create', [['partner_id' => $pid, 'client_order_ref' => $p['ref'], 'origin' => 'Tienda web', 'note' => $nota, 'order_line' => $lineas]]);
+    $nota = "Pedido web {$p['ref']} · Pago: " . ($MET[$p['metodo']] ?? $p['metodo']) . " · Transportadora: {$c['transportadora']}\nEntrega: {$c['direccion']}, {$c['ciudad']} ({$c['departamento']}) · Cel {$c['telefono']}" . ($c['notas'] ? "\nNotas: {$c['notas']}" : '') . $fnota;
+    [$so, $e] = odoo_call($uid, 'sale.order', 'create', [['partner_id' => $pid, 'partner_invoice_id' => $inv, 'client_order_ref' => $p['ref'], 'origin' => 'Tienda web', 'note' => $nota, 'order_line' => $lineas]]);
     if ($e) return [0, $e];
     if (in_array($p['estado'] ?? '', ['pagado', 'enviado', 'entregado'], true)) odoo_call($uid, 'sale.order', 'action_confirm', [[(int)$so]]);
     return [(int)$so, $faltan ? 'Sin producto en Odoo: ' . implode(', ', $faltan) : null];

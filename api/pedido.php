@@ -10,6 +10,13 @@ if (empty($act[$m])) json_out(['ok' => false, 'error' => 'Ese medio de pago no e
 $cli = [];
 foreach (['nombre' => 80, 'documento' => 20, 'telefono' => 20, 'correo' => 120, 'ciudad' => 60, 'direccion' => 160, 'notas' => 300, 'transportadora' => 30, 'departamento' => 60] as $k => $max)
     $cli[$k] = mb_substr(trim(strip_tags((string)($in['cliente'][$k] ?? ''))), 0, $max);
+$feo = in_array(($in['cliente']['fe'] ?? ''), ['mismos', 'otros', 'final'], true) ? $in['cliente']['fe'] : 'mismos';
+$fact = ['modo' => $feo];
+if ($feo === 'otros') {
+    foreach (['fe_tipo' => 10, 'fe_nombre' => 120, 'fe_doc_tipo' => 5, 'fe_doc' => 20, 'fe_correo' => 120, 'fe_telefono' => 20, 'fe_direccion' => 160, 'fe_ciudad' => 60] as $k => $max) $fact[substr($k, 3)] = mb_substr(trim(strip_tags((string)($in['cliente'][$k] ?? ''))), 0, $max);
+    if (mb_strlen($fact['nombre']) < 3 || strlen(preg_replace('/\D/', '', $fact['doc'])) < 5) json_out(['ok' => false, 'error' => 'Completa el nombre y el documento para la factura.'], 400);
+    if (!filter_var($fact['correo'], FILTER_VALIDATE_EMAIL)) json_out(['ok' => false, 'error' => 'Escribe un correo válido para la factura.'], 400);
+} elseif ($feo === 'mismos' && strlen(preg_replace('/\D/', '', $cli['documento'])) < 5) json_out(['ok' => false, 'error' => 'Escribe tu cédula o NIT para la factura electrónica.'], 400);
 if (mb_strlen($cli['nombre']) < 3) json_out(['ok' => false, 'error' => 'Escribe tu nombre completo.'], 400);
 if (strlen(preg_replace('/\D/', '', $cli['telefono'])) < 10) json_out(['ok' => false, 'error' => 'Escribe un celular de 10 dígitos.'], 400);
 if (!filter_var($cli['correo'], FILTER_VALIDATE_EMAIL)) json_out(['ok' => false, 'error' => 'Escribe un correo válido.'], 400);
@@ -38,7 +45,7 @@ if (!$items) json_out(['ok' => false, 'error' => 'Tu carrito está vacío.'], 40
 $ref = 'INV-' . date('ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
 $ped = readj(F_PEDIDOS);
 $yo = cliente_actual();
-$ped[$ref] = ['ref' => $ref, 'cuenta' => $yo['id'] ?? '', 'creado' => date('c'), 'metodo' => $m, 'estado' => 'pendiente', 'total' => $total, 'items' => $items, 'cliente' => $cli];
+$ped[$ref] = ['ref' => $ref, 'cuenta' => $yo['id'] ?? '', 'creado' => date('c'), 'metodo' => $m, 'estado' => 'pendiente', 'total' => $total, 'items' => $items, 'cliente' => $cli, 'factura' => $fact];
 if (!writej(F_PEDIDOS, $ped)) json_out(['ok' => false, 'error' => 'No pudimos guardar el pedido.'], 500);
 if ($yo) { // completa los datos guardados de la cuenta con lo que escribió al comprar
     $db = readj(F_CLIENTES); $dd = $db['cuentas'][$yo['id']]['datos'] ?? [];
@@ -50,7 +57,7 @@ if ($cid !== '') { $cf = DATOS . '/carritos.json'; $cdb = readj($cf); if (isset(
 $MET = ['wompi' => 'Wompi', 'mercadopago' => 'Mercado Pago', 'nequi' => 'Nequi', 'breb' => 'Bre-B', 'whatsapp' => 'WhatsApp'];
 avisar("Nuevo pedido $ref · $" . number_format($total / 100, 0, ',', '.'),
     "Pedido $ref (" . ($MET[$m] ?? $m) . ")\n\n" . implode("\n", array_map(fn($i) => $i['cant'] . ' x ' . $i['titulo'], $items))
-    . "\n\nTotal: $" . number_format($total / 100, 0, ',', '.') . " + envío (pago al recibir)\nTransportadora: {$cli['transportadora']}\n\nCliente: {$cli['nombre']}\nCelular: {$cli['telefono']}\nCorreo: {$cli['correo']}\nEntrega: {$cli['direccion']}, {$cli['ciudad']} ({$cli['departamento']})\nEnvío: " . (stripos($cli['ciudad'], 'bogot') !== false ? '$10.000' : 'por confirmar') . " (pago al recibir)\n" . ($cli['notas'] ? "Notas: {$cli['notas']}\n" : '')
+    . "\n\nTotal: $" . number_format($total / 100, 0, ',', '.') . " + envío (pago al recibir)\nTransportadora: {$cli['transportadora']}\n\nCliente: {$cli['nombre']}\nCelular: {$cli['telefono']}\nCorreo: {$cli['correo']}\nEntrega: {$cli['direccion']}, {$cli['ciudad']} ({$cli['departamento']})\nEnvío: " . (stripos($cli['ciudad'], 'bogot') !== false ? '$10.000' : 'por confirmar') . " (pago al recibir)\n" . ($cli['notas'] ? "Notas: {$cli['notas']}\n" : '') . "Factura: " . ($feo === 'otros' ? "{$fact['nombre']} · {$fact['doc_tipo']} {$fact['doc']} · {$fact['correo']}" : ($feo === 'final' ? 'consumidor final' : 'con los datos del comprador')) . "\n"
     . "\nEl pago con Wompi o Mercado Pago se confirma en el panel. Ver todos los pedidos: https://" . ($_SERVER['HTTP_HOST'] ?? '') . "/admin/");
 
 // Se envía a Odoo después de responder al cliente, para no demorar el pago; si falla se reintenta luego.
