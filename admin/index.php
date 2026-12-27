@@ -57,7 +57,7 @@ if (!logueado()) {
     if (password_verify((string)($_POST['p'] ?? ''), $admin['hash'])) {
       unset($t[$ip]); writej(F_INTENTOS, $t);
       session_regenerate_id(true); $_SESSION['ok'] = true;
-      header('Location: ' . ['editor' => '/admin/editor.php', 'productos' => '/admin/productos.php'][$_GET['ir'] ?? ''] ?? '/admin/'); exit;
+      header('Location: ' . (['editor' => '/admin/editor.php', 'productos' => '/admin/productos.php'][$_GET['ir'] ?? ''] ?? '/admin/')); exit;
     }
     sleep(1);
     $mine = ['n' => ($mine['n'] ?? 0) + 1, 't' => time()]; $t[$ip] = $mine; writej(F_INTENTOS, $t);
