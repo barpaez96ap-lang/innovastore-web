@@ -96,17 +96,39 @@ function odoo_enviar_pedido(array $p): array {
     $nota = "Pedido web {$p['ref']} · Pago: " . ($MET[$p['metodo']] ?? $p['metodo']) . " · Transportadora: {$c['transportadora']}\nEntrega: {$c['direccion']}, {$c['ciudad']} ({$c['departamento']}) · Cel {$c['telefono']}" . ($c['notas'] ? "\nNotas: {$c['notas']}" : '');
     [$so, $e] = odoo_call($uid, 'sale.order', 'create', [['partner_id' => $pid, 'client_order_ref' => $p['ref'], 'origin' => 'Tienda web', 'note' => $nota, 'order_line' => $lineas]]);
     if ($e) return [0, $e];
+    if (in_array($p['estado'] ?? '', ['pagado', 'enviado', 'entregado'], true)) odoo_call($uid, 'sale.order', 'action_confirm', [[(int)$so]]);
     return [(int)$so, $faltan ? 'Sin producto en Odoo: ' . implode(', ', $faltan) : null];
 }
 function odoo_registrar_envio(string $ref): void {
     $ped = readj(F_PEDIDOS); if (!isset($ped[$ref]) || !empty($ped[$ref]['odoo_id'])) return;
     [$id, $e] = odoo_enviar_pedido($ped[$ref]);
     $ped = readj(F_PEDIDOS);
-    if ($id) { $ped[$ref]['odoo_id'] = $id; unset($ped[$ref]['odoo_error']); if ($e) $ped[$ref]['odoo_aviso'] = $e; }
+    if ($id) { $ped[$ref]['odoo_id'] = $id; $ped[$ref] += odoo_leer_venta($id); unset($ped[$ref]['odoo_error']); if ($e) $ped[$ref]['odoo_aviso'] = $e; }
     else { $ped[$ref]['odoo_error'] = $e; $ped[$ref]['odoo_intentos'] = (int)($ped[$ref]['odoo_intentos'] ?? 0) + 1; }
     writej(F_PEDIDOS, $ped);
 }
 function odoo_reintentar_pedidos(): void {
     if (!odoo_listo()) return;
     foreach (readj(F_PEDIDOS) as $ref => $p) if (empty($p['odoo_id']) && !empty($p['odoo_error']) && (int)($p['odoo_intentos'] ?? 0) < 5 && ($p['estado'] ?? '') !== 'anulado') odoo_registrar_envio((string)$ref);
+}
+
+// Número, estado y utilidad (margen) de la venta en Odoo.
+function odoo_leer_venta(int $id): array {
+    [$uid, $e] = odoo_uid(); if ($e) return [];
+    [$r, $e] = odoo_call($uid, 'sale.order', 'read', [[$id]], ['fields' => ['name', 'state', 'margin', 'margin_percent', 'amount_untaxed', 'invoice_status']]);
+    if ($e || empty($r[0])) return [];
+    $r = $r[0];
+    return ['odoo_nombre' => (string)$r['name'], 'odoo_estado' => (string)$r['state'], 'odoo_factura' => (string)($r['invoice_status'] ?? ''), 'odoo_margen' => (float)($r['margin'] ?? 0), 'odoo_margen_pct' => (float)($r['margin_percent'] ?? 0), 'odoo_base' => (float)($r['amount_untaxed'] ?? 0), 'odoo_leido' => date('c')];
+}
+// Cuando el pedido se paga en la web, se confirma en Odoo y queda listo para facturar. Si se anula, se cancela allá.
+function odoo_cambio_estado(string $ref, string $estado): void {
+    if (!odoo_listo()) return;
+    $ped = readj(F_PEDIDOS); $id = (int)($ped[$ref]['odoo_id'] ?? 0);
+    if (!$id) { if ($estado !== 'anulado') odoo_registrar_envio($ref); return; }
+    [$uid, $e] = odoo_uid(); if ($e) return;
+    [$r] = odoo_call($uid, 'sale.order', 'read', [[$id]], ['fields' => ['state']]);
+    $st = $r[0]['state'] ?? '';
+    if (in_array($estado, ['pagado', 'enviado', 'entregado'], true) && in_array($st, ['draft', 'sent'], true)) odoo_call($uid, 'sale.order', 'action_confirm', [[$id]]);
+    if ($estado === 'anulado' && in_array($st, ['draft', 'sent'], true)) odoo_call($uid, 'sale.order', 'action_cancel', [[$id]]);
+    $ped = readj(F_PEDIDOS); if (isset($ped[$ref])) { $ped[$ref] = odoo_leer_venta($id) + $ped[$ref]; writej(F_PEDIDOS, $ped); }
 }

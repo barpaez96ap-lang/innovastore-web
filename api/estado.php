@@ -1,6 +1,6 @@
 <?php
 // Consulta el resultado del pago con Wompi o Mercado Pago y actualiza el pedido.
-require __DIR__ . '/../lib/comun.php';
+require __DIR__ . '/../lib/odoo.php';
 $ref = preg_replace('/[^A-Z0-9\-]/', '', (string)($_GET['ref'] ?? ''));
 $ped = readj(F_PEDIDOS);
 if ($ref === '' || !isset($ped[$ref])) json_out(['ok' => false], 404);
@@ -19,5 +19,5 @@ if ($o['metodo'] === 'mercadopago' && !empty($_GET['payment_id'])) {
     if ($c === 200 && ($r['external_reference'] ?? '') === $ref)
         $estado = ['approved' => 'pagado', 'rejected' => 'rechazado', 'cancelled' => 'anulado'][$r['status'] ?? ''] ?? 'pendiente';
 }
-if ($estado !== $o['estado']) { $ped[$ref]['estado'] = $estado; $ped[$ref]['actualizado'] = date('c'); writej(F_PEDIDOS, $ped); }
+if ($estado !== $o['estado']) { $ped[$ref]['estado'] = $estado; $ped[$ref]['actualizado'] = date('c'); writej(F_PEDIDOS, $ped); $rr = $ref; $ee = $estado; register_shutdown_function(function () use ($rr, $ee) { if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request(); odoo_cambio_estado($rr, $ee); }); }
 json_out(['ok' => true, 'ref' => $ref, 'estado' => $estado, 'total' => $o['total']]);
