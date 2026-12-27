@@ -6,7 +6,7 @@ require_once __DIR__ . '/comun.php';
 
 define('F_ODOO', DATOS . '/odoo.json');
 define('F_PRECIOS', DATOS . '/precios_odoo.json');
-define('ODOO_CADA', 3 * 3600); // refresco de precios cada 3 horas
+define('ODOO_CADA', 6 * 3600); // refresco de precios cada 6 horas
 
 function odoo_cfg(): array {
     $c = readj(F_ODOO) + ['url' => 'https://gibp.odoo.com', 'db' => '', 'usuario' => '', 'clave' => '', 'activo' => false, 'pedidos' => true];

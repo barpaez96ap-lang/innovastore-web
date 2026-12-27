@@ -306,7 +306,7 @@ $out .= '<fieldset id="s-pagos"><legend>Medios de pago</legend><form method="pos
 // Odoo
 $oc = odoo_cfg(); $pd = readj(F_PRECIOS); $pend = array_filter(readj(F_PEDIDOS), fn($x) => empty($x['odoo_id']) && !empty($x['odoo_error']));
 $out .= '<fieldset id="s-odoo"><legend>Odoo</legend><form method="post"><input type="hidden" name="csrf" value="' . $tok . '"><input type="hidden" name="odoo" value="1">'
-  . '<p class="hint">Los precios de la página se toman de Odoo por el código (SKU), con IVA incluido, cada 3 horas. El inventario no se sincroniza. Los pedidos de la web entran a Odoo como presupuestos. La clave se guarda en el servidor y no se muestra.</p>'
+  . '<p class="hint">Los precios de la página se toman de Odoo por el código (SKU), con IVA incluido, cada 6 horas. El inventario no se sincroniza. Los pedidos de la web entran a Odoo como presupuestos. La clave se guarda en el servidor y no se muestra.</p>'
   . ($pd ? '<p class="hint">Última lectura: ' . h(date('d/m/Y H:i', (int)$pd['t'])) . ' · ' . count((array)($pd['precios'] ?? [])) . ' precios.' . ($pend ? ' <b>' . count($pend) . ' pedido(s) sin pasar a Odoo:</b> ' . h(implode(' · ', array_map(fn($x) => $x['ref'] . ': ' . $x['odoo_error'], array_slice($pend, 0, 3)))) : '') . '</p>' : '')
   . '<label for="ou">Dirección de Odoo</label><input id="ou" type="url" name="odoo_url" value="' . h($oc['url']) . '">'
   . '<label for="od">Base de datos</label><input id="od" type="text" name="odoo_db" value="' . h($oc['db']) . '" placeholder="Ej: gibp">'
