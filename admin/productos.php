@@ -31,11 +31,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       $x['prices'] = [['amount' => (int)preg_replace('/\D/', '', (string)$_POST['nv_precio']) * 100]];
       $r = hapi('POST', '/products/' . $pid . '/variants', $x); if (!$r['ok']) $err[] = 'Nueva variante: ' . hapi_error($r);
     }
+    $urls = [];
     $iu = trim((string)($_POST['img_url'] ?? ''));
-    if ($iu !== '') {
-      if (!preg_match('~^https://~', $iu)) $err[] = 'La foto debe ser un enlace que empiece por https://';
-      else { $x = ['image_url' => $iu, 'is_thumbnail' => !empty($_POST['img_thumb'])]; $iv = array_values(array_filter((array)($_POST['img_v'] ?? []))); if ($iv) $x['variant_ids'] = $iv;
-        $r = hapi('POST', '/products/' . $pid . '/images', $x); if (!$r['ok']) $err[] = 'Foto: ' . hapi_error($r); }
+    if ($iu !== '') { if (!preg_match('~^https://~', $iu)) $err[] = 'La foto debe ser un enlace que empiece por https://'; else $urls[] = $iu; }
+    $fs = $_FILES['img_file'] ?? null;
+    if ($fs && is_array($fs['name'])) for ($i = 0; $i < count($fs['name']); $i++) {
+      if (($fs['error'][$i] ?? 4) === UPLOAD_ERR_NO_FILE) continue;
+      [$ruta, $e] = guardar_imagen(['name' => $fs['name'][$i], 'tmp_name' => $fs['tmp_name'][$i], 'error' => $fs['error'][$i], 'size' => $fs['size'][$i]]);
+      if ($e) $err[] = h($fs['name'][$i]) . ': ' . $e; else $urls[] = 'https://' . $_SERVER['HTTP_HOST'] . $ruta;
+    }
+    $iv = array_values(array_filter((array)($_POST['img_v'] ?? [])));
+    foreach ($urls as $n => $u) {
+      $x = ['image_url' => $u, 'is_thumbnail' => $n === 0 && !empty($_POST['img_thumb'])]; if ($iv) $x['variant_ids'] = $iv;
+      $r = hapi('POST', '/products/' . $pid . '/images', $x); if (!$r['ok']) $err[] = 'Foto: ' . hapi_error($r);
     }
     if (!$err) $msg = 'Cambios guardados. Pueden tardar unos minutos en verse en la tienda.';
   } elseif ($pid && isset($_POST['borrar_v'])) {
@@ -70,7 +78,7 @@ if ($pid) {
   $p = null; foreach ($lista as $x) if ($x['id'] === $pid) $p = $x;
   if (!$p) { echo $top . $out . '<p class="err">No encontré ese producto.</p></div></body></html>'; exit; }
   $cd = canal_descripciones()[$pid] ?? ['desc' => '', 'slug' => ''];
-  $f = '<form method="post"><input type="hidden" name="csrf" value="' . $tok . '"><input type="hidden" name="p" value="' . h($pid) . '"><input type="hidden" name="guardar" value="1">';
+  $f = '<form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf" value="' . $tok . '"><input type="hidden" name="p" value="' . h($pid) . '"><input type="hidden" name="guardar" value="1">';
   $f .= '<div class="box"><label><b>Nombre</b></label><br><input name="name" value="' . h($p['title']) . '" style="width:100%" maxlength="255">'
    . '<p><label><b>Estado</b></label> <select name="status">' . implode('', array_map(fn($k) => '<option value="' . $k . '"' . ($p['status'] === $k ? ' selected' : '') . '>' . $EST[$k] . '</option>', array_keys($EST))) . '</select>'
    . ($cd['slug'] && $p['status'] === 'published' ? ' · <a href="/producto/' . h($cd['slug']) . '/" target="_blank">Ver en la tienda</a>' : '') . '</p>'
@@ -84,6 +92,7 @@ if ($pid) {
   $f .= '<tr><td class="hint">Nueva</td><td><input name="nv_title" placeholder="Ej: DTL 15000"></td><td><input name="nv_sku" style="width:140px"></td><td><input name="nv_precio" style="width:130px"></td><td></td></tr></table></div>';
   $f .= '<div class="box"><b>Fotos</b><div class="gal" style="margin:10px 0">' . implode('', array_map(fn($m) => '<img src="' . h($m['url']) . '" alt="">', $p['media'] ?? [])) . '</div>'
    . '<label>Agregar foto (enlace de la imagen, por ejemplo copiado de Mercado Libre: clic derecho en la foto → "Copiar dirección de imagen")</label><br><input name="img_url" type="url" style="width:100%" placeholder="https://...">'
+   . '<p><label><b>O sube fotos desde tu computador</b> (JPG, PNG o WEBP, máximo 4 MB cada una)</label><br><input type="file" name="img_file[]" accept="image/jpeg,image/png,image/webp" multiple></p>'
    . '<p>Esta foto es de la opción: ' . implode(' ', array_map(fn($v) => '<label style="white-space:nowrap"><input type="checkbox" name="img_v[]" value="' . h($v['id']) . '"> ' . h($v['title']) . '</label>', $p['variants'] ?? [])) . '</p>'
    . '<label><input type="checkbox" name="img_thumb" value="1"> Usarla como foto principal</label><p class="hint">Si no marcas ninguna opción, la foto queda para el producto en general. Para quitar fotos usa Hostinger.</p></div>';
   $f .= '<p><button class="btn">Guardar cambios</button> <a class="btn b2" href="/admin/productos.php">Volver a la lista</a></p></form>';
