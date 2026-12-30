@@ -11,11 +11,11 @@
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Manrope,system-ui,sans-serif;color:#1B1D1F;background:#F3F4F1;min-height:100vh;display:flex;flex-direction:column}
 main{flex:1;display:grid;grid-template-columns:1.1fr 1fr;max-width:1080px;width:100%;margin:40px auto;background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.08)}
-.lado{background:#0E713B;color:#fff;padding:48px;display:flex;flex-direction:column;justify-content:space-between;gap:32px}
-.marcas{display:flex;gap:14px}.marca{background:#fff;border-radius:16px;width:110px;height:110px;display:flex;align-items:center;justify-content:center;padding:12px}
-.marca img{max-width:100%;max-height:100%}.fs{font-weight:800;font-size:26px;color:#13609F;line-height:1;text-align:center}.fs span{display:block;font-size:13px;color:#B3202F;letter-spacing:.12em;margin-top:4px}
-.lado h1{font-size:34px;line-height:1.15;margin:0 0 12px}.lado p{margin:0;color:#D8EEDF;font-size:16px;line-height:1.55}
-.ayuda{font-size:13px;color:#BFE0CB}
+.lado{background:#EAF4EE;color:#1B1D1F;border-right:6px solid #0E713B;padding:48px;display:flex;flex-direction:column;justify-content:space-between;gap:32px}
+.marcas{display:flex;gap:28px;align-items:center;flex-wrap:wrap}.marca{display:flex;align-items:center}
+.marca img{display:block;height:96px;width:auto}.marca img.fsl{height:62px}.fs{font-weight:800;font-size:26px;color:#13609F;line-height:1;text-align:center}.fs span{display:block;font-size:13px;color:#B3202F;letter-spacing:.12em;margin-top:4px}
+.lado h1{font-size:34px;line-height:1.15;margin:0 0 12px}.lado h1{color:#0E713B}.lado p{margin:0;color:#33403A;font-size:16px;line-height:1.55}
+.ayuda{font-size:13px;color:#4A4F55}
 .form{padding:48px;display:flex;flex-direction:column;justify-content:center}
 .form h2{font-size:24px;margin:0 0 6px}.form .sub{color:#4A4F55;margin:0 0 26px;font-size:15px}
 label{font-weight:700;font-size:14px;display:block;margin:0 0 6px}
@@ -37,7 +37,7 @@ footer{text-align:center;font-size:13px;color:#6A6F75;padding:0 0 24px}
  <section class="lado">
   <div class="marcas">
    <div class="marca"><img src="/assets/logo.png?v=2" alt="Innova Store"></div>
-   <div class="marca"><div class="fs">FS<br>PARTS<span>REPUESTOS</span></div></div>
+   <div class="marca"><img class="fsl" src="/assets/fsparts-logo.png" alt="FS Parts"></div>
   </div>
   <div>
    <h1>Correo corporativo</h1>
