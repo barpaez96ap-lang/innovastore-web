@@ -8,6 +8,7 @@ Disallow: /checkout/
 Disallow: /buscar/
 Disallow: /vendedores/
 Disallow: /correo/
+Disallow: /borrador-bolsas-al-vacio/
 Allow: /
 
 Sitemap: https://www.innovastore.com.co/sitemap.xml
