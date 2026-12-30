@@ -89,6 +89,7 @@ function pedir(met,btn){var f=document.getElementById('chk');var msg=document.ge
  if(!f.reportValidity())return;document.querySelectorAll('[data-metodo]').forEach(function(x){x.disabled=true});msg.textContent='Procesando tu pedido…';
  fetch('/api/pedido.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({metodo:met,cliente:cli,items:load(),carrito:cid()})}).then(function(r){return r.json()}).then(function(j){
   if(!j.ok)throw new Error(j.error||'');
+  try{window.gtag&&gtag('event','conversion',{send_to:'AW-16944312879/HBk4CLPX2NgdEK_k1o8_',value:(j.total||0)/100,currency:'COP',transaction_id:String(j.ref||'')})}catch(e){}
   dl('purchase',{ecommerce:{transaction_id:j.ref,currency:'COP',value:(j.total||0)/100,payment_type:met,items:(j.items||[]).map(function(i){return {item_name:i.titulo,quantity:i.cant}})}});
   if(j.url){msg.textContent='Te llevamos al pago seguro…';location.href=j.url;return}
   var t='Hola, hice el pedido '+j.ref+' en la página.\n'+j.items.map(function(i){return '• '+i.cant+' × '+i.titulo}).join('\n')+'\nTotal: '+fmt(j.total)+' + envío (pago al recibir)\nTransportadora: '+(cli.transportadora||'')+'\nEntrega: '+cli.direccion+', '+cli.ciudad;
