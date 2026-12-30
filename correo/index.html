@@ -11,19 +11,19 @@
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Manrope,system-ui,sans-serif;color:#1B1D1F;background:#F3F4F1;min-height:100vh;display:flex;flex-direction:column}
 main{flex:1;display:grid;grid-template-columns:1.1fr 1fr;max-width:1080px;width:100%;margin:40px auto;background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.08)}
-.lado{background:#EAF4EE;color:#1B1D1F;border-right:6px solid #0E713B;padding:48px;display:flex;flex-direction:column;justify-content:space-between;gap:32px}
+.lado{background:#fff;color:#1B1D1F;padding:40px;display:flex;flex-direction:column;justify-content:space-between;gap:32px}
 .marcas{display:flex;gap:28px;align-items:center;flex-wrap:wrap}.marca{display:flex;align-items:center}
 .marca img{display:block;height:96px;width:auto}.marca img.fsl{height:62px}.fs{font-weight:800;font-size:26px;color:#13609F;line-height:1;text-align:center}.fs span{display:block;font-size:13px;color:#B3202F;letter-spacing:.12em;margin-top:4px}
-.lado h1{font-size:34px;line-height:1.15;margin:0 0 12px}.lado h1{color:#0E713B}.lado p{margin:0;color:#33403A;font-size:16px;line-height:1.55}
-.ayuda{font-size:13px;color:#4A4F55}
+.lado h1{font-size:34px;line-height:1.15;margin:0 0 12px}.azul{background:#1F5FAA;color:#fff;border-radius:20px;padding:36px;display:flex;flex-direction:column;gap:22px;flex:1;justify-content:center}.lado h1{color:#fff}.lado p{margin:0;color:#DCE8F6;font-size:16px;line-height:1.55}
+.ayuda{font-size:14px;color:#fff;font-weight:600}
 .form{padding:48px;display:flex;flex-direction:column;justify-content:center}
 .form h2{font-size:24px;margin:0 0 6px}.form .sub{color:#4A4F55;margin:0 0 26px;font-size:15px}
 label{font-weight:700;font-size:14px;display:block;margin:0 0 6px}
 input{width:100%;height:50px;border:1px solid #CFCCC4;border-radius:12px;padding:0 14px;font:inherit;font-size:16px}
-input:focus{outline:2px solid #0E713B;border-color:#0E713B}
+input:focus{outline:2px solid #1F5FAA;border-color:#1F5FAA}
 .empresa{min-height:24px;margin:10px 0 18px;font-size:14px;font-weight:700}
 .empresa.is{color:#0E713B}.empresa.fs{color:#13609F}.empresa.err{color:#B3202F}
-button{width:100%;height:52px;border:0;border-radius:12px;background:#0E713B;color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+button{width:100%;height:52px;border:0;border-radius:12px;background:#1F5FAA;color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
 button:hover{filter:brightness(1.08)}
 .nota{font-size:13px;color:#4A4F55;margin:14px 0 0;line-height:1.5}
 details{margin-top:26px;border-top:1px solid #EEE;padding-top:16px;font-size:14px}summary{font-weight:700;cursor:pointer}
@@ -39,11 +39,11 @@ footer{text-align:center;font-size:13px;color:#6A6F75;padding:0 0 24px}
    <div class="marca"><img src="/assets/logo.png?v=2" alt="Innova Store"></div>
    <div class="marca"><img class="fsl" src="/assets/fsparts-logo.png" alt="FS Parts"></div>
   </div>
-  <div>
+  <div class="azul"><div>
    <h1>Correo corporativo</h1>
    <p>Ingreso para el equipo de Innova Store y FS Parts. Usa tu correo de la empresa para entrar a tu bandeja.</p>
   </div>
-  <div class="ayuda">¿Problemas para entrar? Escribe a gerencia por WhatsApp al 311 593 7468.</div>
+  <div class="ayuda">¿Problemas para entrar? Escribe por WhatsApp al <a href="https://wa.me/573115937468" style="color:#fff">311 593 7468</a>.</div></div>
  </section>
  <section class="form">
   <h2>Ingresar</h2>
