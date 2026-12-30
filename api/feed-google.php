@@ -19,6 +19,7 @@ foreach (($j['data'] ?? []) as $p) {
   if (!$imgs && !empty($p['thumbnail'])) $imgs = [$p['thumbnail']];
   $desc = trim(preg_replace('/\s+/u', ' ', preg_replace($BOIL, ' ', strip_tags(str_replace(['<br>', '</p>'], ' ', (string)($p['description'] ?? ''))))));
   if ($desc === '' || mb_strtolower($desc) === mb_strtolower($p['title'])) $desc = $p['title'] . '. Compra en Innova Store con envío a toda Colombia.';
+  static $seen = [];
   $vs = $p['variants'] ?? []; $multi = count($vs) > 1;
   foreach ($vs as $v) {
     $sku = trim((string)($v['sku'] ?? ''));
@@ -28,7 +29,8 @@ foreach (($j['data'] ?? []) as $p) {
     $img = ($v['image_url'] ?? '') ?: ($imgs[0] ?? ''); if ($img === '') continue;
     $vt = $multi ? trim(implode(' / ', array_map(fn($o) => $o['value'] ?? '', $v['options'] ?? [])) ?: ($v['title'] ?? '')) : '';
     $title = mb_substr($p['title'] . ($vt && stripos($p['title'], $vt) === false ? ' - ' . $vt : ''), 0, 150);
-    echo '<item><g:id>' . x($sku !== '' ? $sku : $v['id']) . '</g:id>'
+    $gid = $sku !== '' ? $sku : $v['id']; if (isset($seen[strtoupper($gid)])) $gid .= '-' . substr($v['id'], -6); $seen[strtoupper($gid)] = 1;
+    echo '<item><g:id>' . x($gid) . '</g:id>'
       . ($multi ? '<g:item_group_id>' . x($p['id']) . '</g:item_group_id>' : '')
       . '<g:title>' . x($title) . '</g:title><g:description>' . x(mb_substr($desc, 0, 4900)) . '</g:description>'
       . '<g:link>' . x($SITE . '/producto/' . $slug . '/') . '</g:link><g:image_link>' . x($img) . '</g:image_link>';
