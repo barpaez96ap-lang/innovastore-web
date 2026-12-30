@@ -3,6 +3,7 @@ DirectoryIndex index.html index.php
 ErrorDocument 404 /404.html
 Options -Indexes
 RewriteEngine On
+RewriteRule ^borrador-bolsas-al-vacio/?$ /bolsas-al-vacio/ [R=301,L]
 
 # Catálogo para Google Merchant Center
 RewriteRule ^feed/google\.xml$ /api/feed-google.php [L]
