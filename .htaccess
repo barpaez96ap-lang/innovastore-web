@@ -3,6 +3,14 @@ ErrorDocument 404 /404.html
 Options -Indexes
 RewriteEngine On
 
+# Portal de correo: correo.innovastore.com.co
+RewriteCond %{HTTP_HOST} ^correo\.innovastore\.com\.co$ [NC]
+RewriteCond %{HTTPS} off
+RewriteCond %{HTTP:X-Forwarded-Proto} !https
+RewriteRule ^(.*)$ https://correo.innovastore.com.co/$1 [R=301,L]
+RewriteCond %{HTTP_HOST} ^correo\.innovastore\.com\.co$ [NC]
+RewriteRule ^$ /correo/index.html [L]
+
 # Dominio principal: https y www (solo cuando innovastore.com.co apunte aquí)
 RewriteCond %{HTTP_HOST} ^innovastore\.com\.co$ [NC]
 RewriteRule ^(.*)$ https://www.innovastore.com.co/$1 [R=301,L]
