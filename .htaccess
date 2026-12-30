@@ -3,6 +3,9 @@ ErrorDocument 404 /404.html
 Options -Indexes
 RewriteEngine On
 
+# Catálogo para Google Merchant Center
+RewriteRule ^feed/google\.xml$ /api/feed-google.php [L]
+
 # Portal de correo: correo.innovastore.com.co
 RewriteCond %{HTTP_HOST} ^correo\.innovastore\.com\.co$ [NC]
 RewriteCond %{HTTPS} off
