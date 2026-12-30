@@ -7,6 +7,7 @@ Disallow: /cuenta/
 Disallow: /checkout/
 Disallow: /buscar/
 Disallow: /vendedores/
+Disallow: /correo/
 Allow: /
 
 Sitemap: https://www.innovastore.com.co/sitemap.xml

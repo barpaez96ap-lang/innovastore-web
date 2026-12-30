@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Correo corporativo · Innova Store y FS Parts</title>
+<link rel="icon" href="/favicon.ico?v=2" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Manrope,system-ui,sans-serif;color:#1B1D1F;background:#F3F4F1;min-height:100vh;display:flex;flex-direction:column}
+main{flex:1;display:grid;grid-template-columns:1.1fr 1fr;max-width:1080px;width:100%;margin:40px auto;background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.08)}
+.lado{background:#0E713B;color:#fff;padding:48px;display:flex;flex-direction:column;justify-content:space-between;gap:32px}
+.marcas{display:flex;gap:14px}.marca{background:#fff;border-radius:16px;width:110px;height:110px;display:flex;align-items:center;justify-content:center;padding:12px}
+.marca img{max-width:100%;max-height:100%}.fs{font-weight:800;font-size:26px;color:#13609F;line-height:1;text-align:center}.fs span{display:block;font-size:13px;color:#B3202F;letter-spacing:.12em;margin-top:4px}
+.lado h1{font-size:34px;line-height:1.15;margin:0 0 12px}.lado p{margin:0;color:#D8EEDF;font-size:16px;line-height:1.55}
+.ayuda{font-size:13px;color:#BFE0CB}
+.form{padding:48px;display:flex;flex-direction:column;justify-content:center}
+.form h2{font-size:24px;margin:0 0 6px}.form .sub{color:#4A4F55;margin:0 0 26px;font-size:15px}
+label{font-weight:700;font-size:14px;display:block;margin:0 0 6px}
+input{width:100%;height:50px;border:1px solid #CFCCC4;border-radius:12px;padding:0 14px;font:inherit;font-size:16px}
+input:focus{outline:2px solid #0E713B;border-color:#0E713B}
+.empresa{min-height:24px;margin:10px 0 18px;font-size:14px;font-weight:700}
+.empresa.is{color:#0E713B}.empresa.fs{color:#13609F}.empresa.err{color:#B3202F}
+button{width:100%;height:52px;border:0;border-radius:12px;background:#0E713B;color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+button:hover{filter:brightness(1.08)}
+.nota{font-size:13px;color:#4A4F55;margin:14px 0 0;line-height:1.5}
+details{margin-top:26px;border-top:1px solid #EEE;padding-top:16px;font-size:14px}summary{font-weight:700;cursor:pointer}
+details table{border-collapse:collapse;margin-top:10px;width:100%}details td{padding:6px 0;border-bottom:1px solid #F0F0F0}details td:first-child{color:#4A4F55;width:42%}
+footer{text-align:center;font-size:13px;color:#6A6F75;padding:0 0 24px}
+@media(max-width:820px){main{grid-template-columns:1fr;margin:0;border-radius:0}.lado,.form{padding:32px 24px}.lado h1{font-size:28px}}
+</style>
+</head>
+<body>
+<main>
+ <section class="lado">
+  <div class="marcas">
+   <div class="marca"><img src="/assets/logo.png?v=2" alt="Innova Store"></div>
+   <div class="marca"><div class="fs">FS<br>PARTS<span>REPUESTOS</span></div></div>
+  </div>
+  <div>
+   <h1>Correo corporativo</h1>
+   <p>Ingreso para el equipo de Innova Store y FS Parts. Usa tu correo de la empresa para entrar a tu bandeja.</p>
+  </div>
+  <div class="ayuda">¿Problemas para entrar? Escribe a gerencia por WhatsApp al 311 593 7468.</div>
+ </section>
+ <section class="form">
+  <h2>Ingresar</h2>
+  <p class="sub">Escribe tu correo y te llevamos a tu bandeja.</p>
+  <form id="f" novalidate>
+   <label for="email">Correo de la empresa</label>
+   <input id="email" type="email" autocomplete="username" placeholder="nombre@innovastore.com.co" required>
+   <div class="empresa" id="emp" aria-live="polite"></div>
+   <button type="submit">Continuar al correo</button>
+   <p class="nota">La contraseña se escribe en la siguiente pantalla, del servidor seguro de Hostinger. Nunca la compartas.</p>
+  </form>
+  <details>
+   <summary>Configurar el correo en el celular o en Outlook</summary>
+   <table>
+    <tr><td>Entrada (IMAP)</td><td><b>imap.hostinger.com</b> · puerto 993 · SSL</td></tr>
+    <tr><td>Salida (SMTP)</td><td><b>smtp.hostinger.com</b> · puerto 465 · SSL</td></tr>
+    <tr><td>Usuario</td><td>Tu correo completo</td></tr>
+    <tr><td>Contraseña</td><td>La de tu correo</td></tr>
+   </table>
+  </details>
+  <details>
+   <summary>Olvidé mi contraseña</summary>
+   <p>Pídele a gerencia que la cambie desde el panel de Hostinger. Por seguridad no se puede recuperar desde esta página.</p>
+  </details>
+ </section>
+</main>
+<footer>© Innova Store · FS Parts</footer>
+<script>
+var D={'innovastore.com.co':['is','Innova Store'],'fsparts.org':['fs','FS Parts']};
+var e=document.getElementById('email'),m=document.getElementById('emp');
+function chk(){var v=e.value.trim().toLowerCase(),d=v.split('@')[1]||'';if(!d){m.className='empresa';m.textContent='';return null}
+ if(D[d]){m.className='empresa '+D[d][0];m.textContent='✓ Cuenta de '+D[d][1];return v}
+ m.className='empresa err';m.textContent=d.indexOf('.')>0?'Este correo no es de Innova Store ni de FS Parts.':'';return null}
+e.addEventListener('input',chk);
+try{var s=localStorage.getItem('correo_ultimo');if(s){e.value=s;chk()}}catch(x){}
+document.getElementById('f').addEventListener('submit',function(ev){ev.preventDefault();var v=chk();if(!v){m.className='empresa err';m.textContent='Escribe tu correo de @innovastore.com.co o @fsparts.org.';e.focus();return}
+ try{localStorage.setItem('correo_ultimo',v)}catch(x){}
+ try{navigator.clipboard&&navigator.clipboard.writeText(v)}catch(x){}
+ location.href='https://mail.hostinger.com/';});
+</script>
+</body>
+</html>
